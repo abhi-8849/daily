@@ -3,6 +3,7 @@ Application configuration settings.
 
 Path: src/daily/config/settings.py
 """
+from typing import Optional
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -61,6 +62,15 @@ class Settings(BaseSettings):
         description="Default newspaper URL"
     )
 
+    # Logging config
+    log_level: str = Field(
+        default="INFO",
+        description="Logging level (DEBUG, INFO, WARNING, ERROR)"
+    )
+    log_file: Optional[str] = Field(
+        default=None,
+        description="Optional log file path"
+    )
 
 # Global settings instance - import this everywhere
 settings = Settings()
