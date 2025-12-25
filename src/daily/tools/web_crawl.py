@@ -9,7 +9,9 @@ import time
 import requests
 from requests.exceptions import RequestException, Timeout
 
+from daily.config.settings import settings
 from daily.tools.base_tool import BaseTool, ToolResult
+
 
 class WebCrawlTool(BaseTool):
     """
@@ -89,14 +91,14 @@ class WebCrawlTool(BaseTool):
 
         start_time = time.time()
 
+        # Use settings default if not provided
+        if timeout is None:
+            timeout = settings.request_timeout
+
         try:
             # Set headers to mimic browser request
             headers = {
-                "User-Agent": (
-                    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
-                    "AppleWebKit/537.36 (KHTML, like Gecko) "
-                    "Chrome/120.0.0.0 Safari/537.36"
-                )
+                "User-Agent": settings.user_agent
             }
 
             # Make HHTP GET request

@@ -51,19 +51,23 @@ class TestWebCrawlTool:
             >>> result = tool.execute(url="https://example.com")
             >>> assert result.success is True
         """
+        # Step 1: Create fake response
         # Create mock response object
         mock_response = Mock()
         mock_response.text = "<html><body>Test</body></html>"
         mock_response.status_code = 200
         mock_response.raise_for_status = Mock()
 
+        # Step 2: Tell mock what to return
         # Configure mock to return our response
         mock_get.return_value = mock_response
 
+        # Step 3: Run the real code
         # Execute tool
         tool = WebCrawlTool()
         result = tool.execute(url="https://example.com")
 
+        # Step 4: Verify it worked
         # Verify success
         assert result.success is True
         assert result.data == "<html><body>Test</body></html>"
