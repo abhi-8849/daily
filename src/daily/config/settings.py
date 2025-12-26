@@ -64,12 +64,12 @@ class Settings(BaseSettings):
 
     # Logging config
     log_level: str = Field(
-        default="INFO",
-        description="Logging level (DEBUG, INFO, WARNING, ERROR)"
+        default = "INFO",
+        description = "Logging level (DEBUG, INFO, WARNING, ERROR)"
     )
     log_file: Optional[str] = Field(
-        default=None,
-        description="Optional log file path"
+        default = None,
+        description = "Optional log file path"
     )
 
 # Global settings instance - import this everywhere

@@ -12,34 +12,267 @@ authors = [
 readme = "README.md"
 requires-python = ">=3.11"
 license = {text = "MIT"}
+keywords = ["agent", "llm", "newsletter", "react-agent", "web-scraping", "automation"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+]
 
 dependencies = [
-    "pydantic>=2.10.0",
-    "pydantic-settings>=2.12.0",
-    "python-dotenv>=1.0.1",
+    # Core Configuration & Data Validation
+    "pydantic>=2.10.0,<3.0.0",
+    "pydantic-settings>=2.12.0,<3.0.0",
+    "python-dotenv>=1.0.1,<2.0.0",
+
+    # HTTP & Web Scraping
+    "httpx>=0.28.0,<1.0.0",           # Modern async HTTP client
+    "requests>=2.32.0,<3.0.0",        # Fallback HTTP client (WebCrawlTool)
+    "beautifulsoup4>=4.14.0,<5.0.0",  # HTML parsing
+    "lxml>=6.0.0,<7.0.0",             # Fast XML/HTML parser
+
+    # Browser Automation
+    "playwright>=1.48.0,<2.0.0",      # Modern browser automation
+
+    # Content Extraction
+    "trafilatura>=1.12.0,<2.0.0",     # Article extraction (better than newspaper)
+    "newspaper4k>=0.9.4,<1.0.0",      # Backup article extraction
+
+    # LLM & Agent Framework
+    "langchain>=0.3.0,<0.4.0",        # Agent orchestration
+    "langchain-community>=0.3.0,<0.4.0",  # Community integrations
+
+    # Utilities
+    "tenacity>=9.0.0,<10.0.0",        # Retry logic with exponential backoff
+
+    # Email & Newsletter Generation
+    "jinja2>=3.1.0,<4.0.0",           # Template engine
+    "premailer>=3.10.0,<4.0.0",       # Inline CSS for email compatibility
 ]
 
 [project.optional-dependencies]
+# Development dependencies
 dev = [
-    "pytest>=8.3.0",
-    "pytest-cov>=6.0.0",
-    "black>=24.10.0",
-    "ruff>=0.8.0",
+    "pytest>=8.3.0,<9.0.0",
+    "pytest-cov>=6.0.0,<7.0.0",
+    "pytest-asyncio>=0.24.0,<1.0.0",
+    "pytest-mock>=3.14.0,<4.0.0",
+    "pytest-benchmark>=5.1.0,<6.0.0",
+    "hypothesis>=6.100.0,<7.0.0",     # Property-based testing
+    "ruff>=0.8.0,<1.0.0",             # Fast linter & formatter
+    "mypy>=1.13.0,<2.0.0",            # Type checker
+    "ipython>=8.18.0,<9.0.0",         # Better REPL
+    "ipdb>=0.13.13,<1.0.0",           # Debugger
 ]
+
+# Optional: For generating coverage badges
+coverage = [
+    "coverage[toml]>=7.6.0,<8.0.0",
+]
+
+# Optional: For building documentation
+docs = [
+    "mkdocs>=1.6.0,<2.0.0",
+    "mkdocs-material>=9.5.0,<10.0.0",
+    "mkdocstrings[python]>=0.26.0,<1.0.0",
+]
+
+# All optional dependencies combined
+all = [
+    "daily[dev,coverage,docs]",
+]
+
+[project.urls]
+Homepage = "https://github.com/abhi-8849/daily"
+Documentation = "https://github.com/abhi-8849/daily#readme"
+Repository = "https://github.com/abhi-8849/daily"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+include = ["daily*"]
+exclude = ["tests*"]
+
+[tool.setuptools.package-data]
+daily = ["py.typed"]
+
+# ============================================================================
+# TESTING CONFIGURATION
+# ============================================================================
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 python_files = ["test_*.py"]
 python_classes = ["Test*"]
 python_functions = ["test_*"]
+addopts = [
+    "--strict-markers",
+    "--strict-config",
+    "--showlocals",
+    "-ra",  # Show all test outcomes
+]
 
-[tool.black]
-line-length = 79
-target-version = ["py311"]
+# Test markers for organizing tests
+markers = [
+    "slow: marks tests as slow (deselect with '-m \"not slow\"')",
+    "integration: marks tests as integration tests",
+    "unit: marks tests as unit tests",
+    "requires_ollama: marks tests that need Ollama running",
+    "requires_browser: marks tests that need browser automation",
+]
+
+# Coverage settings
+[tool.coverage.run]
+source = ["src/daily"]
+omit = [
+    "*/tests/*",
+    "*/__pycache__/*",
+    "*/site-packages/*",
+]
+branch = true
+
+[tool.coverage.report]
+exclude_lines = [
+    "pragma: no cover",
+    "def __repr__",
+    "def __str__",
+    "raise AssertionError",
+    "raise NotImplementedError",
+    "if __name__ == .__main__.:",
+    "if TYPE_CHECKING:",
+    "@abstractmethod",
+    "@abc.abstractmethod",
+]
+precision = 2
+show_missing = true
+
+[tool.coverage.html]
+directory = "htmlcov"
+
+# ============================================================================
+# CODE QUALITY CONFIGURATION
+# ============================================================================
 
 [tool.ruff]
-line-length = 79
+line-length = 88  # Changed to 88 (industry standard, Black compatible)
 target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+# Enable these rule sets
+select = [
+    "E",   # pycodestyle errors
+    "W",   # pycodestyle warnings
+    "F",   # pyflakes
+    "I",   # isort (import sorting)
+    "B",   # flake8-bugbear (common bugs)
+    "UP",  # pyupgrade (modern Python syntax)
+    "C4",  # flake8-comprehensions
+    "SIM", # flake8-simplify
+    "N",   # pep8-naming
+    "ANN", # flake8-annotations (type hints)
+    "S",   # flake8-bandit (security)
+    "A",   # flake8-builtins
+    "COM", # flake8-commas
+    "PT",  # flake8-pytest-style
+    "Q",   # flake8-quotes
+    "RET", # flake8-return
+    "ERA", # eradicate (commented-out code)
+]
+
+# Ignore these specific rules
+ignore = [
+    "ANN101", # Missing type annotation for self
+    "ANN102", # Missing type annotation for cls
+    "S101",   # Use of assert (needed for tests)
+    "COM812", # Trailing comma missing (conflicts with formatter)
+    "E501",   # Line too long (handled by formatter)
+]
+
+# Exclude these directories
+exclude = [
+    ".git",
+    ".venv",
+    "venv",
+    "__pycache__",
+    "*.egg-info",
+    "build",
+    "dist",
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Tests can use fixtures without type annotations
+"tests/**/*.py" = ["ANN", "S101"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["daily"]
+force-single-line = false
+lines-after-imports = 2
+section-order = [
+    "future",
+    "standard-library",
+    "third-party",
+    "first-party",
+    "local-folder",
+]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+skip-magic-trailing-comma = false
+line-ending = "auto"
+
+# ============================================================================
+# TYPE CHECKING CONFIGURATION
+# ============================================================================
+
+[tool.mypy]
+python_version = "3.11"
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = true
+disallow_any_unimported = false
+no_implicit_optional = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+warn_no_return = true
+check_untyped_defs = true
+strict_equality = true
+
+# Per-module options
+[[tool.mypy.overrides]]
+module = [
+    "playwright.*",
+    "trafilatura.*",
+    "newspaper.*",
+    "langchain.*",
+    "premailer.*",
+]
+ignore_missing_imports = true
+
+# ============================================================================
+# BLACK CONFIGURATION (Backup formatter)
+# ============================================================================
+
+[tool.black]
+line-length = 88
+target-version = ["py311", "py312"]
+include = '\.pyi?$'
+extend-exclude = '''
+/(
+  # Default excludes
+  \.eggs
+  | \.git
+  | \.hg
+  | \.mypy_cache
+  | \.tox
+  | \.venv
+  | venv
+  | _build
+  | buck-out
+  | build
+  | dist
+)/
+'''
