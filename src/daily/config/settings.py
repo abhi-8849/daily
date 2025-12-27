@@ -3,7 +3,10 @@ Application configuration settings for Daily Agent.
 
 Path: src/daily/config/settings.py
 """
-from pydantic import Field, field_validator
+
+from pathlib import Path
+
+from pydantic import Field, HttpUrl, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -11,20 +14,19 @@ class Settings(BaseSettings):
     """
     Production settings for Daily AI Agent.
 
-
     Key Features:
+        - Playwright-only login (robots.txt compliant)
+        - Cookie persistence for session reuse
+        - Dynamic publication ID discovery
+        - Rate limiting per robots.txt (1s crawl-delay)
         - Multi-model Ollama support
-        - Email SMTP with app password validation
-        - Publication service credentials
-        - Agent iteration limits
-        - Logging configuration
 
     Example:
         >>> from src.daily.config.settings import settings
-        >>> settings.ollama_model
-        'llama3.2:3b'
         >>> settings.max_iterations
         5
+        >>> settings.rate_limit_min_delay
+        1.0
     """
 
     model_config = SettingsConfigDict(
@@ -34,7 +36,75 @@ class Settings(BaseSettings):
         extra="ignore"
     )
 
-    # HTTP Configuration
+    # ============================================================================
+    # PUBLICATION SOURCE CONFIGURATION
+    # ============================================================================
+
+    publication_base_url: HttpUrl = Field(
+        ...,
+        description="Publication base URL"
+    )
+
+    # Credentials (for Playwright login)
+    publication_email: str = Field(
+        ...,
+        description="Publication account email"
+    )
+    publication_password: str = Field(
+        ...,
+        min_length=6,
+        description="Publication account password"
+    )
+
+    pub_01: str = Field(
+        default="",
+        description="Publication 01 URL path"
+    )
+    pub_02: str = Field(
+        default="",
+        description="Publication 02 URL path"
+    )
+
+    # ============================================================================
+    # PLAYWRIGHT BROWSER CONFIGURAION
+    # ============================================================================
+
+    playwright_headless: bool = Field(
+        default=True,
+        description="Run browser in headless mode"
+    )
+    playwright_timeout: int = Field(
+        default=30000,
+        ge=5000,
+        le=120000,
+        description="Playwright timeout in milliseconds"
+    )
+    playwright_cookies_file: Path = Field(
+        default=Path(".playwright_cookies.json"),
+        description="Path to save/load session cookies"
+    )
+
+    # ============================================================================
+    # RATE LIMITING (robots.txt compliance: Crawl-delay: 1)
+    # ============================================================================
+
+    rate_limit_min_delay: float = Field(
+        default=1.0,
+        ge=1.0,  # MUST be >= 1.0 per robots.txt
+        le=10.0,
+        description="Minimum delay between requests (robots.txt: 1s)"
+    )
+    rate_limit_max_delay: float = Field(
+        default=3.0,
+        ge=1.0,
+        le=15.0,
+        description="Maximum delay with jitter (seconds)"
+    )
+
+    # ============================================================================
+    # HTTP CONFIGURATION (for non-Magzter requests)
+    # ============================================================================
+
     request_timeout: int = Field(
         default=30,
         ge=1,
@@ -47,13 +117,16 @@ class Settings(BaseSettings):
         le=10,
         description="Maximum retry attempts"
     )
-    user_agent :str = Field(
-        default = "Daily-NewsBot/1.0",
-        min_length = 1,
-        description = "HTTP User-Agent string"
+    user_agent: str = Field(
+        default="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36",
+        min_length=1,
+        description="HTTP User-Agent string"
     )
 
-    # Logging Configuration
+    # ============================================================================
+    # LOGGING CONFIGURATION
+    # ============================================================================
+
     log_level: str = Field(
         default="INFO",
         description="Logging level (DEBUG, INFO, WARNING, ERROR, CRITICAL)"
@@ -67,7 +140,10 @@ class Settings(BaseSettings):
         description="Optional log file path"
     )
 
-    # Agent Configuration
+    # ============================================================================
+    # AGENT CONFIGURATION
+    # ============================================================================
+
     max_iterations: int = Field(
         default=5,
         ge=1,
@@ -85,7 +161,10 @@ class Settings(BaseSettings):
         description="Enable debug mode (Rich UI)"
     )
 
-    # Ollama LLM Configuration
+    # ============================================================================
+    # OLLAMA LLM CONFIGURATION
+    # ============================================================================
+
     ollama_base_url: str = Field(
         default="http://localhost:11434",
         description="Ollama server URL"
@@ -95,10 +174,10 @@ class Settings(BaseSettings):
         description="Default Ollama model"
     )
 
-    # Optional Ollama Models
+    # Optional specialized models
     ollama_model_fast: str | None = Field(
         default="llama3.2:1b",
-        description="Fast model for testing"
+        description="Fast model for simple tasks"
     )
     ollama_model_advanced: str | None = Field(
         default="llama3.1:8b",
@@ -109,26 +188,19 @@ class Settings(BaseSettings):
         description="Coding model"
     )
 
-    # Publication Service Credentials
-    publication_email: str = Field(
-        ...,
-        description="Publication service login email"
-    )
-    publication_password: str = Field(
-        ...,
-        description="Publication service login password"
-    )
+    # ============================================================================
+    # EMAIL NEWSLETTER SENDING
+    # ============================================================================
 
-    # Email Newsletter Sending
     gmail_email: str = Field(
         ...,
-        description="Email sender address for newsletters"
+        description="Gmail sender address for newsletters"
     )
     gmail_app_password: str = Field(
         ...,
         min_length=16,
         max_length=16,
-        description="Email app password (16 chars, no spaces)"
+        description="Gmail app password (16 chars, no spaces)"
     )
 
     # SMTP Configuration
@@ -143,20 +215,39 @@ class Settings(BaseSettings):
         description="SMTP port (587 = TLS)"
     )
 
-    # News categories
+    # ============================================================================
+    # NEWS CATEGORIES
+    # ============================================================================
+
     article_categories: list[str] = Field(
-        default=["Finance", "Politics", "Sports", "Technology", "World"]
+        default=["Finance", "Politics", "Sports", "Technology", "World"],
+        min_length=1,
+        description="Allowed article categories for LLM"
     )
 
-    # Validators
+    # ============================================================================
+    # VALIDATORS
+    # ============================================================================
+
     @field_validator("gmail_app_password")
     @classmethod
     def validate_gmail_app_password(cls, v: str) -> str:
-        """Auto-remove spaces from email app password."""
+        """
+        Auto-remove spaces from Gmail app password.
+
+        Args:
+            v: Raw password string
+
+        Returns:
+            Cleaned 16-character password
+
+        Raises:
+            ValueError: If not exactly 16 chars after cleaning
+        """
         cleaned = v.replace(" ", "")
         if len(cleaned) != 16:
             raise ValueError(
-                f"Email app password must be 16 chars (got {len(cleaned)}). "
+                f"Gmail app password must be 16 chars (got {len(cleaned)}). "
                 "Generate: https://myaccount.google.com/apppasswords"
             )
         return cleaned
@@ -164,13 +255,69 @@ class Settings(BaseSettings):
     @field_validator("log_level")
     @classmethod
     def validate_log_level(cls, v: str) -> str:
-        """Validate logging level."""
+        """
+        Validate logging level.
+
+        Args:
+            v: Log level string
+
+        Returns:
+            Uppercase log level
+
+        Raises:
+            ValueError: If invalid level
+        """
         valid = {"DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"}
         upper = v.upper()
         if upper not in valid:
-            raise ValueError(f"log_level must be {valid}, got '{v}'")
+            raise ValueError(f"log_level must be in {valid}, got '{v}'")
         return upper
 
+    @field_validator("rate_limit_max_delay")
+    @classmethod
+    def validate_rate_limit_delays(cls, v: float, info) -> float:
+        """
+        Ensure max_delay >= min_delay.
 
-# Global instance - import everywhere
+        Args:
+            v: max_delay value
+            info: Validation context
+
+        Returns:
+            Validated max_delay
+
+        Raises:
+            ValueError: If max < min
+        """
+        min_delay = info.data.get("rate_limit_min_delay", 1.0)
+        if v < min_delay:
+            raise ValueError(
+                f"rate_limit_max_delay ({v}) must be >= "
+                f"rate_limit_min_delay ({min_delay})"
+            )
+        return v
+
+    @field_validator("rate_limit_min_delay")
+    @classmethod
+    def validate_crawl_delay_compliance(cls, v: float) -> float:
+        """
+        Ensure compliance with robots.txt crawl-delay: 1.
+
+        Args:
+            v: Minimum delay value
+
+        Returns:
+            Validated delay
+
+        Raises:
+            ValueError: If delay < 1.0 seconds
+        """
+        if v < 1.0:
+            raise ValueError(
+                "rate_limit_min_delay must be >= 1.0 per robots.txt crawl-delay"
+            )
+        return v
+
+
+# Global singleton instance
 settings = Settings()
