@@ -45,6 +45,12 @@ class Settings(BaseSettings):
         description="Publication base URL"
     )
 
+    # Publication paths (loaded dynamically from PUB_XX env vars)
+    publication_paths: list[str] = Field(
+        default_factory=list,
+        description="List of publication paths (from PUB_01, PUB_02, etc.)"
+    )
+
     # Credentials (for Playwright login)
     publication_email: str = Field(
         ...,
@@ -64,6 +70,7 @@ class Settings(BaseSettings):
         default="",
         description="Publication 02 URL path"
     )
+
 
     # ============================================================================
     # PLAYWRIGHT BROWSER CONFIGURAION
@@ -102,7 +109,7 @@ class Settings(BaseSettings):
     )
 
     # ============================================================================
-    # HTTP CONFIGURATION (for non-Magzter requests)
+    # HTTP CONFIGURATION
     # ============================================================================
 
     request_timeout: int = Field(
@@ -224,6 +231,23 @@ class Settings(BaseSettings):
         min_length=1,
         description="Allowed article categories for LLM"
     )
+
+
+    def model_post_init(self, __context) -> None:
+        """Load dynamic PUB_XX paths from environment."""
+        import os
+
+        # Find all PUB_XX env vars
+        pub_paths = []
+        for key, value in os.environ.items():
+            if key.startswith("PUB_") and key[4:].isdigit():
+                pub_paths.append(value)
+
+        # Sort by ID (PUB_01, PUB_02, etc.)
+        pub_paths.sort()
+
+        if pub_paths:
+            self.publication_paths = pub_paths
 
     # ============================================================================
     # VALIDATORS
