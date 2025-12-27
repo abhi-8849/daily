@@ -6,7 +6,7 @@ Path: src/daily/models/article.py
 
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, HttpUrl
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class Article(BaseModel):
@@ -72,7 +72,7 @@ class Article(BaseModel):
         min_length=50,
         description="Full article text"
     )
-    url: HttpUrl = Field(
+    url: str = Field(
         ...,
         description="Direct newspaper story URL"
     )
