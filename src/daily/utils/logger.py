@@ -10,15 +10,14 @@ Path: src/daily/utils/logger.py
 import logging
 import sys
 from pathlib import Path
-from typing import Optional
 
 from daily.config.settings import settings
 
 
 def setup_logger(
     name: str = "daily",
-    level: Optional[str] = None,
-    log_file: Optional[Path] = None
+    level: str | None = None,
+    log_file: Path | None = None
 ) -> logging.Logger:
     """
     Set up and configure a logger instance.
