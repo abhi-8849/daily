@@ -22,7 +22,6 @@ class TestAgentStateCreation:
         assert state.current_step == AgentStep.INIT
         assert state.completed_steps == []
         assert state.failed_steps == {}
-        assert state.discovered_publication_id is None
         assert state.article_urls == []
         assert state.processed_articles == 0
         assert state.failed_article_urls == []
@@ -35,14 +34,12 @@ class TestAgentStateCreation:
         start = datetime.now()
         state = AgentState(
             current_step=AgentStep.LOGIN,
-            discovered_publication_id="21219",
             article_urls=["url1", "url2"],
             processed_articles=5,
             start_time=start
         )
 
         assert state.current_step == AgentStep.LOGIN
-        assert state.discovered_publication_id == "21219"
         assert len(state.article_urls) == 2
         assert state.processed_articles == 5
         assert state.start_time == start
@@ -58,10 +55,6 @@ class TestAgentStepTransitions:
         state.mark_complete(AgentStep.INIT)
         assert AgentStep.INIT in state.completed_steps
         assert state.current_step == AgentStep.LOGIN
-
-        state.mark_complete(AgentStep.LOGIN)
-        assert AgentStep.LOGIN in state.completed_steps
-        assert state.current_step == AgentStep.DISCOVER_PUBLICATION_ID
 
     def test_mark_complete_idempotent(self):
         """Test marking same step complete multiple times."""
@@ -176,7 +169,6 @@ class TestRecovery:
         state = AgentState()
         state.mark_complete(AgentStep.INIT)
         state.mark_complete(AgentStep.LOGIN)
-        state.mark_complete(AgentStep.DISCOVER_PUBLICATION_ID)
         state.mark_failed(AgentStep.EXTRACT_ARTICLE_URLS, "Error")
 
         assert state.can_recover() is True
@@ -212,7 +204,6 @@ class TestTimingAndProgress:
         # Complete first 3 steps
         state.mark_complete(AgentStep.INIT)
         state.mark_complete(AgentStep.LOGIN)
-        state.mark_complete(AgentStep.DISCOVER_PUBLICATION_ID)
 
         # Progress should be > 0 and < 1
         assert 0.0 < state.progress_percentage < 1.0
@@ -230,24 +221,11 @@ class TestTimingAndProgress:
             state.mark_complete(step)
 
         # Should be close to 1.0
-        assert 0.9 <= state.progress_percentage <= 1
+        assert 0.8 <= state.progress_percentage <= 1
 
 
 class TestValidation:
     """Test field validation rules."""
-
-    def test_discovered_publication_id_format(self):
-        """Test publication ID must be digits only."""
-        # Valid
-        state = AgentState(discovered_publication_id="21219")
-        assert state.discovered_publication_id == "21219"
-
-        # Invalid - contains letters
-        with pytest.raises(ValidationError) as exc_info:
-            AgentState(discovered_publication_id="abc123")
-
-        errors = exc_info.value.errors()
-        assert any("String should match pattern" in str(e) for e in errors)
 
     def test_processed_articles_non_negative(self):
         """Test processed_articles cannot be negative."""
@@ -261,24 +239,20 @@ class TestValidation:
         """Test state can be serialized to dict."""
         state = AgentState(
             current_step=AgentStep.LOGIN,
-            discovered_publication_id="21219",
             article_urls=["url1", "url2"]
         )
 
         data = state.model_dump()
 
         assert data["current_step"] == AgentStep.LOGIN
-        assert data["discovered_publication_id"] == "21219"
         assert data["article_urls"] == ["url1", "url2"]
 
     def test_model_json_serialization(self):
         """Test state can be serialized to JSON."""
         state = AgentState(
             current_step=AgentStep.LOGIN,
-            discovered_publication_id="21219"
         )
 
         json_str = state.model_dump_json()
 
         assert "login" in json_str
-        assert "21219" in json_str

@@ -17,7 +17,7 @@ class RateLimiter:
     Async rate limiter with jitter for polite web scraping.
 
     Enforces minimum delay between requests as per robots.txt.
-    Magzter requires 1 second crawl delay.
+    Robots.txt Mag requires 1 second crawl delay.
 
     Attributes:
         min_delay: Minimum seconds between requests

@@ -1,7 +1,7 @@
 """
 Publication navigator using Playwright for authentication and extraction.
 
-Path: src/daily/tools/magzter_navigator.py
+Path: src/daily/tools/mag_navigator.py
 """
 
 import json
@@ -104,14 +104,18 @@ class PublicationNavigator(BaseTool):
             return ToolResult(success=False, data=None, error=str(e))
 
     async def _login_action(self) -> ToolResult:
-        """Handle login action."""
+        """
+        Handle login action.
+        """
         success = await self.login()
         if success:
             return ToolResult(success=True, data={"authenticated": True}, error=None)
         return ToolResult(success=False, data=None, error="Login failed")
 
     async def _discover_parent_url_action(self, publication_path: str | None) -> ToolResult:
-        """Handle discover_parent_url action."""
+        """
+        Handle discover_parent_url action.
+        """
         if not publication_path:
             return ToolResult(success=False, data=None, error="publication_path required")
         if not self._authenticated:
@@ -123,7 +127,9 @@ class PublicationNavigator(BaseTool):
         return ToolResult(success=False, data=None, error="Failed to get parent url")
 
     async def _extract_urls_action(self, parent_url: str | None) -> ToolResult:
-        """Handle extract_urls action."""
+        """
+        Handle extract_urls action.
+        """
         if not parent_url:
             return ToolResult(success=False, data=None, error="parent_url required")
         if not self._authenticated:
@@ -133,7 +139,9 @@ class PublicationNavigator(BaseTool):
         return ToolResult(success=True, data={"article_urls": urls}, error=None)
 
     async def _cleanup_action(self) -> ToolResult:
-        """Handle cleanup action."""
+        """
+        Handle cleanup action.
+        """
         await self.cleanup()
         return ToolResult(success=True, data={"cleaned_up": True}, error=None)
 
@@ -202,7 +210,10 @@ class PublicationNavigator(BaseTool):
                 await self.page.click('#continue_btn')
                 await self.rate_limiter.wait()
 
-            await self.page.wait_for_load_state("networkidle", timeout=settings.playwright_timeout)
+            await self.page.wait_for_load_state(
+                "networkidle",
+                timeout=settings.playwright_timeout
+            )
             current_url = self.page.url
 
             if current_url.endswith("/login/email") or "error=" in current_url.lower():

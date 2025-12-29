@@ -19,7 +19,6 @@ class AgentStep(str, Enum):
 
     INIT = "init"
     LOGIN = "login"
-    DISCOVER_PUBLICATION_ID = "discover_publication_id"
     EXTRACT_ARTICLE_URLS = "extract_article_urls"
     FETCH_ARTICLE_CONTENT = "fetch_article_content"
     DEDUPLICATE = "deduplicate"
@@ -42,7 +41,6 @@ class AgentState(BaseModel):
         current_step: Active workflow step
         completed_steps: Successfully completed steps
         failed_steps: Steps that failed with errors
-        discovered_publication_id: Today's publication ID (for URL construction)
         article_urls: Extracted article URLs from edition page
         processed_articles: Count of successfully processed articles
         failed_article_urls: URLs that failed content extraction
@@ -57,9 +55,6 @@ class AgentState(BaseModel):
         >>> state.mark_complete(AgentStep.LOGIN)
         >>> AgentStep.LOGIN in state.completed_steps
         True
-        >>> state.discovered_publication_id = "21219"
-        >>> state.discovered_publication_id
-        '21219'
     """
 
     model_config = ConfigDict(
@@ -78,13 +73,6 @@ class AgentState(BaseModel):
     failed_steps: dict[AgentStep, str] = Field(
         default_factory=dict,
         description="Failed steps with error messages"
-    )
-
-    # Dynamic data discovered at runtime
-    discovered_publication_id: str | None = Field(
-        default=None,
-        pattern=r"^\d+$",
-        description="Today's publication ID (discovered in DISCOVER_PUBLICATION_ID step)"
     )
 
     # Data tracking
