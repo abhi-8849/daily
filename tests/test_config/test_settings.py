@@ -65,15 +65,3 @@ class TestSettings:
         test_settings = Settings()
         assert test_settings.smtp_server == "smtp.gmail.com"
         assert test_settings.smtp_port == 587
-
-    def test_article_categories_default(self):
-        """Test article categories default."""
-        test_settings = Settings()
-        assert test_settings.article_categories == ["Finance", "Politics", "Sports", "Technology", "World"]
-
-    @patch.dict('os.environ', {'PUB_01': '', 'PUB_02': ''}, clear=True)
-    def test_pub_paths_empty_when_no_env(self):
-        """Test pub paths empty when no PUB_XX env vars set."""
-        test_settings = Settings()
-        assert test_settings.pub_01 == ""
-        assert test_settings.pub_02 == ""

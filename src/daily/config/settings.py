@@ -33,7 +33,8 @@ class Settings(BaseSettings):
         env_file=".env",
         env_file_encoding="utf-8",
         case_sensitive=False,
-        extra="ignore"
+        extra="ignore",
+        env_ignore_empty=True
     )
 
     # ============================================================================
@@ -190,9 +191,9 @@ class Settings(BaseSettings):
         default="llama3.1:8b",
         description="Advanced model for categorization"
     )
-    ollama_model_coding: str | None = Field(
+    ollama_model_ultra: str | None = Field(
         default="qwen2.5:14b",
-        description="Coding model"
+        description="Ultra model"
     )
 
     # ============================================================================
@@ -226,11 +227,16 @@ class Settings(BaseSettings):
     # NEWS CATEGORIES
     # ============================================================================
 
-    article_categories: list[str] = Field(
-        default=["Finance", "Politics", "Sports", "Technology", "World"],
+    article_categories: str = Field(
+        default="Finance & Markets",
         min_length=1,
-        description="Allowed article categories for LLM"
+        description="Comma-separated categories"
     )
+
+    @property
+    def article_categories_list(self) -> list[str]:
+        """Convert ARTICLE_CATEGORIES string → list."""
+        return [c.strip() for c in self.article_categories.split(",") if c.strip()]
 
 
     def model_post_init(self, __context) -> None:
@@ -341,7 +347,6 @@ class Settings(BaseSettings):
                 "rate_limit_min_delay must be >= 1.0 per robots.txt crawl-delay"
             )
         return v
-
 
 # Global singleton instance
 settings = Settings()

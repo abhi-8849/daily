@@ -95,7 +95,7 @@ class Article(BaseModel):
     summary: str | None = Field(
         default=None,
         min_length=50,
-        max_length=500,
+        max_length=3500,
         description="LLM-generated summary"
     )
     confidence: float | None = Field(

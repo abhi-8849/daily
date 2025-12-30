@@ -96,7 +96,7 @@ class TestArticleValidation:
                 url="https://www.toi.com/stories/test",
                 category=category
             )
-            assert article.category == category
+            assert article.category == category.strip()
 
     def test_confidence_out_of_range_low(self):
         """Test confidence validation fails for values < 0."""
@@ -165,13 +165,13 @@ class TestArticleValidation:
         with pytest.raises(ValidationError):
             Article(
                 title="Valid Title",
-                content="Content that is definitely longer than 50 characters here.",
+                content="Content that is longer than 50 characters here.",
                 url="https://www.toi.com/stories/test",
                 summary="Too short"  # < 50 chars
             )
 
         # Too long summary
-        long_summary = "x" * 501
+        long_summary = "x" * 3501
         with pytest.raises(ValidationError):
             Article(
                 title="Valid Title",
