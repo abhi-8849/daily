@@ -1,0 +1,21 @@
+Categorize the following news article into ONE of these categories:
+{categories}
+
+Article Title: {title}
+
+Article Content (excerpt):
+{content}
+
+Instructions:
+- Choose the MOST appropriate category
+- Provide a confidence score between 0.0 and 1.0
+- Give a brief reason for your choice
+- Respond ONLY with valid JSON matching this format:
+
+{{
+  "category": "Finance & Markets",
+  "confidence": 0.95,
+  "reasoning": "Article discusses banking fraud and financial regulations"
+}}
+
+Categorize now:

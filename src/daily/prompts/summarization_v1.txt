@@ -1,0 +1,20 @@
+Summarize the following news article in 50-200 words.
+
+Article Title: {title}
+
+Article Content:
+{content}
+
+Instructions:
+- Create a concise summary that captures the main points
+- Use clear, professional language
+- Length: 50-200 words, maximum 3000 chars
+- Include the word count
+- Respond ONLY with valid JSON matching this format:
+
+{{
+  "summary": "Your concise summary here that captures the key points of the article...",
+  "word_count": 75
+}}
+
+Summarize now:
