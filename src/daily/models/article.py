@@ -46,7 +46,7 @@ class Article(BaseModel):
                     "url": "https://www.toi.com/stories/newspaper/21219/...",
                     "date": "2025-12-27T00:00:00",
                     "author": "John Doe",
-                    "category": "Finance",
+                    "category": "Finance & Markets",
                     "summary": "Markets rallied 2% following...",
                     "confidence": 0.92,
                     "content_hash": "a3f5d..."

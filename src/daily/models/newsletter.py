@@ -25,7 +25,7 @@ class Newsletter(BaseModel):
         >>> newsletter = Newsletter(
         ...     date=datetime.now(),
         ...     articles_by_category={
-        ...         "Finance": [article1, article2],
+        ...         "Finance & Markets": [article1, article2],
         ...         "Politics": [article3]
         ...     },
         ...     total_articles=10,
@@ -42,7 +42,7 @@ class Newsletter(BaseModel):
                 {
                     "date": "2025-12-27T07:00:00",
                     "articles_by_category": {
-                        "Finance": [],
+                        "Finance & Markets": [],
                         "Politics": []
                     },
                     "total_articles": 15,
@@ -129,7 +129,7 @@ class Newsletter(BaseModel):
             Count of articles in all categories
 
         Examples:
-            >>> len(newsletter.articles_by_category["Finance"])
+            >>> len(newsletter.articles_by_category["Finance & Markets"])
             5
             >>> newsletter.article_count
             5
@@ -147,9 +147,9 @@ class Newsletter(BaseModel):
             ValueError: If article has no category assigned
 
         Examples:
-            >>> article = Article(category="Finance", ...)
+            >>> article = Article(category="Finance & Markets", ...)
             >>> newsletter.add_article(article)
-            >>> "Finance" in newsletter.articles_by_category
+            >>> "Finance & Markets" in newsletter.articles_by_category
             True
         """
         if not article.category:
