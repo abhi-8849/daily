@@ -30,9 +30,9 @@ class ModelSelector:
     # Task-to-model mapping strategy
     TASK_STRATEGIES = {
         "categorize": "advanced",   # Simple classification
-        "summarize": "ultra",       # Requires understanding
+        "summarize": "advanced",       # Requires understanding
         "reason": "advanced",       # Complex tasks
-        "ultra": "ultra",           # Need more thinking, analytics.
+        "complex": "ultra",           # Need more thinking, analytics.
     }
 
     def __init__(self):
@@ -55,7 +55,7 @@ class ModelSelector:
         Select optimal model for given task.
 
         Args:
-            task_type: Task identifier (categorize, summarize, reason, ultra)
+            task_type: Task identifier (categorize, summarize, reason, complex)
 
         Returns:
             Model name string

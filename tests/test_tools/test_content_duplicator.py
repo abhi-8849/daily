@@ -101,7 +101,7 @@ class TestExecute:
         dedup = ContentDeduplicator()
         article = Article(
             title="First",
-            content="SEIAA Haryana projects committee",
+            content="The quick brown fox jumps over the lazy dog, cat, sloth",
             url="https://example.com/first"
         )
 

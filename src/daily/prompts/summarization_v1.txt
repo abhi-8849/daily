@@ -8,7 +8,7 @@ Article Content:
 Instructions:
 - Create a concise summary that captures the main points
 - Use clear, professional language
-- Length: 50-200 words, maximum 3000 chars
+- Length: 200-800 words
 - Include the word count
 - Respond ONLY with valid JSON matching this format:
 
