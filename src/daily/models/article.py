@@ -16,7 +16,9 @@ class Article(BaseModel):
     Attributes:
         title: Article headline
         short_desc: 1 liner short desc
+        description: Article description
         content: Extracted article text
+        publisher: Article Publisher (e.g. Financial Epxress)
         url: Direct story URL
         date: Publication date (ISO format)
         author: Article author (optional)
@@ -41,7 +43,8 @@ class Article(BaseModel):
             "examples": [
                 {
                     "title": "Markets surge on policy clarity",
-                    "short_desc" "1 liner short desc"
+                    "short_desc": "1 liner short desc",
+                    "description": "Article description, what it is about",
                     "content": "Indian stock markets reached...",
                     "url": "https://www.toi.com/stories/newspaper/21219/...",
                     "date": "2025-12-27T00:00:00",
@@ -66,6 +69,10 @@ class Article(BaseModel):
         default=None,
         max_length=500,
         description="Short description/excerpt"
+    )
+    description: str = Field(
+        min_length=10,
+        description="Artcile description what is it about"
     )
     content: str = Field(
         ...,

@@ -3,8 +3,8 @@ Categorize the following news article into ONE of these categories:
 
 Article Title: {title}
 
-Article Content (excerpt):
-{content}
+Article Description (excerpt):
+{description}
 
 Instructions:
 - Choose the MOST appropriate category
