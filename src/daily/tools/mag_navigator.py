@@ -83,74 +83,34 @@ class PublicationNavigator(BaseTool):
             ToolResult with success status and data
         """
         try:
-            if action == "login":
-                return await self._login_action()
-            elif action == "extract_parent_url":
-                publication_path = kwargs.get("publication_path")
-                return await self._discover_parent_url_action(publication_path)
-            elif action == "extract_urls":
-                parent_url = kwargs.get("parent_url")
-                return await self._extract_urls_action(parent_url)
-            elif action == "cleanup":
-                return await self._cleanup_action()
-            else:
-                return ToolResult(
-                    success=False,
-                    data=None,
-                    error=f"Unknown action: {action}"
-                )
+            match action:
+                case "login":
+                    return await self._login()
+                case "extract_parent_url":
+                    publication_path = kwargs.get("publication_path")
+                    return await self._discover_parent_url(publication_path)
+                case "extract_urls":
+                    parent_url = kwargs.get("parent_url")
+                    return await self._extract_articles_url_and_desc(parent_url)
+                case "cleanup":
+                    return await self._cleanup_action()
+                case _:
+                    return ToolResult(
+                        success=False,
+                        data=None,
+                        error=f"Unknown action: {action}"
+                    )
         except Exception as e:
             logger.error(f"Navigator execute failed: {e}")
             return ToolResult(success=False, data=None, error=str(e))
 
-    async def _login_action(self) -> ToolResult:
-        """
-        Handle login action.
-        """
-        success = await self.login()
-        if success:
-            return ToolResult(success=True, data={"authenticated": True}, error=None)
-        return ToolResult(success=False, data=None, error="Login failed")
 
-    async def _discover_parent_url_action(self, publication_path: str | None) -> ToolResult:
-        """
-        Handle discover_parent_url action.
-        """
-        if not publication_path:
-            return ToolResult(success=False, data=None, error="publication_path required")
-        if not self._authenticated:
-            return ToolResult(success=False, data=None, error="Must login first")
-
-        parent_url = await self._discover_parent_url(publication_path)
-        if parent_url:
-            return ToolResult(success=True, data={"parent_url": parent_url}, error=None)
-        return ToolResult(success=False, data=None, error="Failed to get parent url")
-
-    async def _extract_urls_action(self, parent_url: str | None) -> ToolResult:
-        """
-        Handle extract_urls action.
-        """
-        if not parent_url:
-            return ToolResult(success=False, data=None, error="parent_url required")
-        if not self._authenticated:
-            return ToolResult(success=False, data=None, error="Must login first")
-
-        urls = await self.extract_article_urls(parent_url)
-        return ToolResult(success=True, data={"article_urls": urls}, error=None)
-
-    async def _cleanup_action(self) -> ToolResult:
-        """
-        Handle cleanup action.
-        """
-        await self.cleanup()
-        return ToolResult(success=True, data={"cleaned_up": True}, error=None)
-
-    async def login(self) -> bool:
+    async def _login(self) -> ToolResult:
         """
         Authenticate with publication service.
 
         Returns:
-            True if login successful, False otherwise
+            ToolResult with authenticated as True if login successful, False otherwise
         """
         await self._ensure_browser()
         if self.page is None:
@@ -164,7 +124,9 @@ class PublicationNavigator(BaseTool):
                 if "login" not in self.page.url.lower():
                     logger.info("Reusing existing session from cookies")
                     self._authenticated = True
-                    return True
+                    return ToolResult(
+                        success=True, data={"authenticated": True}, error=None
+                    )
 
             logger.info("Performing fresh login")
 
@@ -224,148 +186,13 @@ class PublicationNavigator(BaseTool):
             logger.info(f"Page title: {await self.page.title()}")
 
             self._authenticated = True
-            return True
+            return ToolResult(success=True, data={"authenticated": True}, error=None)
 
         except PlaywrightTimeout as e:
             raise LoginError(f"Login timeout: {e}")
         except Exception as e:
             raise LoginError(f"Login failed: {e}")
 
-    async def _discover_parent_url(self, publication_path: str) -> str | None:
-        """
-        Navigate to publication page and click read_stories link.
-
-        Args:
-            publication_path: e.g., "/IN/Publisher/Publication/Category/"
-
-        Returns:
-            Parent href or None if not found
-        """
-        if self.page is None or not self._authenticated:
-            raise ExtractionError("Must login and initialize browser first")
-
-        try:
-            # Navigate to publication page
-            url = f"{settings.publication_base_url}{publication_path}"
-            await self.rate_limiter.wait()
-            await self.page.goto(url, timeout=settings.playwright_timeout)
-
-            # Close modal overlay
-            await asyncio.sleep(3)
-            await self.page.keyboard.press('Escape')
-            await self.page.evaluate("document.getElementById('mdpOverlay')?.remove()")
-
-            # Find and click read_stories link
-            locator = self.page.locator('a.read_stories')
-            await locator.wait_for(timeout=settings.playwright_timeout)
-            href = await locator.get_attribute('href')
-
-            if not href:
-                raise ExtractionError("read_stories link has no href attribute")
-
-            await self.rate_limiter.wait()
-            await locator.click()
-            await self.page.wait_for_load_state("networkidle")
-
-            logger.info(f"✅ Navigated to articles page: {self.page.url}")
-            return href
-
-        except PlaywrightTimeout as e:
-            raise ExtractionError(f"Timeout: {e}")
-        except Exception as e:
-            raise ExtractionError(f"Extraction failed: {e}")
-
-    async def extract_article_urls(self, parent_url: str) -> list[str]:
-        """
-        Extract TODAY's article URLs from current page + pagination using Next button.
-
-        Args:
-            parent_url: For logging (confirms correct newspaper)
-
-        Returns:
-            List of unique article URLs from today
-        """
-        if self.page is None:
-            raise ExtractionError("Browser page not initialized")
-
-        today_str = datetime.now().strftime("%B %d, %Y")
-        logger.info(f"🔍 Extracting today's articles from: {parent_url}")
-
-        all_urls = set()
-        page_num = 1
-
-        while True:
-            logger.info(f"📄 Page {page_num}")
-
-            # Extract from CURRENT page
-            page_urls, has_today = await self._get_today_articles(today_str)
-
-            new_urls = set(page_urls) - all_urls
-            all_urls.update(new_urls)
-            logger.info(f"Page {page_num}: {len(new_urls)} new, total: {len(all_urls)}")
-
-            if not has_today:
-                logger.info("No more today's articles")
-                break
-
-            # Click Next button
-            try:
-                next_btn = self.page.locator('a.pagination-previous[aria-label="Next"]')
-                if await next_btn.count() == 0:
-                    logger.info("No Next button")
-                    break
-
-                await self.rate_limiter.wait()
-                await next_btn.click()
-                await self.page.wait_for_load_state("networkidle")
-                logger.info("✅ Clicked Next")
-
-                page_num += 1
-
-            except Exception as e:
-                logger.info(f"🛑 Next failed: {e}")
-                break
-
-            await asyncio.sleep(2)
-
-        logger.info(f"✅ Found {len(all_urls)} today's articles")
-        return list(all_urls)
-
-    async def _get_today_articles(self, today_str: str) -> tuple[list[str], bool]:
-        """
-        Extract today's articles from current page only.
-
-        Returns:
-            (article_urls, has_today_articles)
-        """
-        if self.page is None:
-            return [], False
-
-        scripts = self.page.locator('script[type="application/ld+json"]')
-        count = await scripts.count()
-
-        urls = []
-        has_today = False
-
-        for i in range(count):
-            try:
-                content = await scripts.nth(i).inner_text()
-                data = json.loads(content)
-
-                if data.get("@type") == "ItemList":
-                    for item in data.get("itemListElement", []):
-                        article = item.get("item", {})
-                        name = article.get("name", "")
-
-                        if today_str in name:
-                            has_today = True
-                            url = article.get("url")
-                            if url:
-                                urls.append(url)
-            except:
-                continue
-
-        return urls, has_today
 
     async def _ensure_browser(self) -> None:
         """Ensure browser and page are initialized."""
@@ -388,6 +215,7 @@ class PublicationNavigator(BaseTool):
             self.page = await context.new_page()
             logger.info("Browser initialized")
 
+
     async def _load_cookies(self) -> bool:
         """Check if cookie file exists."""
         cookie_file = settings.playwright_cookies_file
@@ -395,6 +223,7 @@ class PublicationNavigator(BaseTool):
             logger.debug(f"Found existing cookies at {cookie_file}")
             return True
         return False
+
 
     async def _save_cookies(self) -> None:
         """Save current browser cookies to disk."""
@@ -406,6 +235,167 @@ class PublicationNavigator(BaseTool):
         cookie_file.parent.mkdir(parents=True, exist_ok=True)
         cookie_file.write_text(json.dumps(storage_state, indent=2))
         logger.debug(f"Saved cookies to {cookie_file}")
+
+
+    async def _discover_parent_url(self, publication_path: str | None) -> ToolResult:
+        """
+        Discover parent_url for a publication_path and return as ToolResult.
+        """
+        if not publication_path:
+            return ToolResult(
+                success=False, data=None, error="publication_path required"
+            )
+        if not self._authenticated:
+            return ToolResult(
+                success=False, data=None, error="Must login first"
+            )
+        if self.page is None:
+            return ToolResult(
+                success=False, data=None, error="Browser/page not initialized"
+            )
+
+        try:
+            # 1) Build and open publication URL
+            url = f"{settings.publication_base_url}{publication_path}"
+            await self.rate_limiter.wait()
+            await self.page.goto(url, timeout=settings.playwright_timeout)
+
+            # 2) Close modal overlay (keep your logic)
+            await asyncio.sleep(3)
+            await self.page.keyboard.press("Escape")
+            await self.page.evaluate("document.getElementById('mdpOverlay')?.remove()")
+
+            # 3) Find read_stories link and get href
+            locator = self.page.locator("a.read_stories")
+            await locator.wait_for(timeout=settings.playwright_timeout)
+            href = await locator.get_attribute("href")
+
+            if not href:
+                raise ExtractionError("read_stories link has no href attribute")
+
+            # 4) Click link and wait for navigation
+            await self.rate_limiter.wait()
+            await locator.click()
+            await self.page.wait_for_load_state("networkidle")
+
+            logger.info(f"✅ Navigated to articles page: {self.page.url}")
+
+            # 5) Wrap result in ToolResult (same API as before)
+            return ToolResult(success=True, data={"parent_url": href}, error=None)
+
+        except PlaywrightTimeout as e:
+            return ToolResult(success=False, data=None, error=f"Timeout: {e}")
+        except ExtractionError as e:
+            return ToolResult(success=False, data=None, error=str(e))
+        except Exception as e:
+            return ToolResult(success=False, data=None, error=f"Extraction failed: {e}")
+
+
+    async def _extract_articles_url_and_desc(self, parent_url: str | None ) -> ToolResult:
+        """
+        Extract TODAY's article URLs and description from current page + pagination
+        using Next button.
+
+        Args:
+            parent_url: For logging (confirms correct newspaper)
+
+        Returns:
+            List of unique article URLs and description from today
+        """
+        if not parent_url:
+            return ToolResult(success=False, data=None, error="parent_url required")
+
+        if not self._authenticated:
+            return ToolResult(success=False, data=None, error="Must login first")
+
+        if self.page is None:
+            return ToolResult(
+                success=False, data=None, error="Browser/page not initialized"
+            )
+
+        today_str = datetime.now().strftime("%B %d, %Y")
+        logger.info(f"🔍 Extracting today's articles from: {parent_url}")
+
+        all_articles = []
+        page_num = 1
+
+        while True:
+            logger.info(f"📄 Page {page_num}")
+
+            # Extract from CURRENT page
+            page_articles, has_today = await self._get_today_articles(today_str)
+            all_articles.extend(page_articles)
+            logger.info(
+                f"Page {page_num}: {len(page_articles)} new, total: {len(page_articles)}"
+            )
+
+            if not has_today:
+                logger.info("No more today's articles")
+                break
+
+            # Click Next button
+            next_btn = self.page.locator('a.pagination-previous[aria-label="Next"]')
+            if await next_btn.count() == 0:
+                logger.info("No Next button")
+                break
+
+            await self.rate_limiter.wait()
+            await next_btn.click()
+            await self.page.wait_for_load_state("networkidle")
+            await asyncio.sleep(2)
+            page_num += 1
+
+        logger.info(f"✅ Found {len(all_articles)} today's articles")
+        return ToolResult(success=True, data={"articles": all_articles}, error=None)
+
+
+    async def _get_today_articles(self, today_str: str) -> tuple[list[dict], bool]:
+        """
+        Extract today's articles from current page only.
+
+        Returns:
+            (article_urls, has_today_articles)
+        """
+        if self.page is None:
+            return [], False
+
+        scripts = self.page.locator('script[type="application/ld+json"]')
+
+        articles = []
+        has_today = False
+
+        count = await scripts.count()
+
+        for i in range(count):
+            try:
+                data = json.loads(await scripts.nth(i).inner_text())
+                if data.get("@type") == "ItemList":
+                    for item in data.get("itemListElement", []):
+                        article = item.get("item", {})
+                        name = article.get("name", "")
+
+                        if today_str in name:
+                            has_today = True
+                            url = article.get("url")
+                            description = article.get("description")
+                            if url and description:
+                                articles.append({
+                                    "url": article.get("url"),
+                                    "description": article.get("description")
+                                })
+            except:
+                continue
+
+        return articles, has_today
+
+
+    async def _cleanup_action(self) -> ToolResult:
+        """
+        Handle cleanup action.
+        """
+        await self.cleanup()
+        return ToolResult(success=True, data={"cleaned_up": True}, error=None)
+
 
     async def cleanup(self) -> None:
         """
