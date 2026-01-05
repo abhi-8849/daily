@@ -126,7 +126,8 @@ class OllamaClient:
         self,
         prompt: str,
         system_prompt: str | None = None,
-        temperature: float | None = None
+        temperature: float | None = None,
+        model: str | None = None
     ) -> OllamaResponse:
         """
         Generate text from prompt.
@@ -157,9 +158,11 @@ class OllamaClient:
         """
         logger.debug(f"Generating with prompt length: {len(prompt)}")
 
+        model = model or self.config.model
+
         # Build request payload (Ollama API format)
         payload = {
-            "model": self.config.model,
+            "model": model,
             "prompt": prompt,
             "stream": False,  # We want full response at once
             "options": {
@@ -189,7 +192,7 @@ class OllamaClient:
 
             return OllamaResponse(
                 text=generated_text,
-                model=self.config.model,
+                model=model,
                 tokens_used=data.get("eval_count")  # Token count if available
             )
 
@@ -205,7 +208,8 @@ class OllamaClient:
         prompt: str,
         schema: type[BaseModel],
         system_prompt: str | None = None,
-        max_retries: int = 2
+        max_retries: int = 2,
+        model: str | None = None
     ) -> BaseModel:
         """
         Generate structured output matching a Pydantic schema.
@@ -268,7 +272,8 @@ class OllamaClient:
                 response = self.generate(
                     prompt=prompt,
                     system_prompt=full_system_prompt,
-                    temperature=0.1  # Low temp for structured output
+                    temperature=0.1,  # Low temp for structured output
+                    model=model
                 )
 
                 # Try to parse as JSON
