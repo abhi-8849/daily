@@ -10,6 +10,7 @@ from pathlib import Path
 from pydantic import BaseModel, Field
 
 from daily.config.settings import settings
+from daily.config.categories import ALL_SUBCATEGORIES
 from daily.llm.ollama_client import OllamaClient
 from daily.models.article import Article
 from daily.tools.base_tool import BaseTool, ToolResult
@@ -84,7 +85,7 @@ class LLMReasoner(BaseTool):
         """ Get tool description"""
         return "Categorizes and summarizes using Ollama LLM"
 
-    async def execute(self, action: str, article: Article) -> ToolResult:
+    async def execute(self, action: str, article: Article, model: str | None = None) -> ToolResult:
         """
         Execute LLM reasoning action.
 
@@ -100,9 +101,9 @@ class LLMReasoner(BaseTool):
         """
         try:
             if action == "categorize":
-                return await self._categorize_action(article)
+                return await self._categorize_action(article, model)
             if action == "summarize":
-                return await self._summarize_action(article)
+                return await self._summarize_action(article, model)
             else:
                 return ToolResult(
                     success=False,
@@ -115,16 +116,11 @@ class LLMReasoner(BaseTool):
             return ToolResult(success=False, data=None, error=str(e))
 
 
-    async def _categorize_action(self, article: Article) -> ToolResult:
+    async def _categorize_action(self, article: Article, model: str | None = None) -> ToolResult:
         """
         Categorize article.
         """
-        category_result = await self.categorize(article)
-
-        # Update article
-        article.category = category_result.category
-        article.confidence = category_result.confidence
-
+        category_result = await self.categorize(article, model)
         return ToolResult(
             success=True,
             data={
@@ -135,11 +131,11 @@ class LLMReasoner(BaseTool):
             error=None
         )
 
-    async def _summarize_action(self, article: Article) -> ToolResult:
+    async def _summarize_action(self, article: Article, model: str | None = None) -> ToolResult:
          """
          Summarize article.
          """
-         summary_result = await self.summarize(article)
+         summary_result = await self.summarize(article, model)
 
          # Update article
          article.summary = summary_result.summary
@@ -154,7 +150,7 @@ class LLMReasoner(BaseTool):
          )
 
 
-    async def categorize(self, article: Article) -> CategoryResult:
+    async def categorize(self, article: Article, model: str | None = None) -> CategoryResult:
         """
         Categorize article into predefined categories.
 
@@ -174,21 +170,26 @@ class LLMReasoner(BaseTool):
         prompt_file = self.prompts_dir / "categorization_v1.txt"
         prompt_template = prompt_file.read_text()
 
-        # Format output
-        categories_str = ", ".join(settings.article_categories_list)
+        # Get description from dict
+        description = article.description
+
+        # Format categories for prompt
+        categories_str = "\n".join([f"- {cat}" for cat in ALL_SUBCATEGORIES])
+
+        # Format prompt WITHOUT title
         prompt = prompt_template.format(
             categories=categories_str,
-            title=article.title,
-            content=article.content[:1000]  # First 1000 chars
+            description=description
         )
 
-        logger.debug(f"Categorizing: {article.title[:50]}...")
+        logger.debug(f"Categorizing article: {description[:50]}...")
 
         # Get structured output from LLM
         result = self.client.generate_structured(
             prompt=prompt,
             schema=CategoryResult,
-            system_prompt="You are a news article categorization expert."
+            system_prompt="You are a news article categorization expert.",
+            model=model
         )
 
         logger.info(
@@ -197,7 +198,7 @@ class LLMReasoner(BaseTool):
         return result
 
 
-    async def summarize(self, article: Article) -> SummaryResult:
+    async def summarize(self, article: Article, model: str | None = None) -> SummaryResult:
         """
         Generate article summary.
 
@@ -229,7 +230,8 @@ class LLMReasoner(BaseTool):
         result = self.client.generate_structured(
             prompt=prompt,
             schema=SummaryResult,
-            system_prompt="You are a news article summarization expert."
+            system_prompt="You are a news article summarization expert.",
+            model=model
         )
 
         logger.info(f"Generated summary: {result.word_count} words")

@@ -223,22 +223,6 @@ class Settings(BaseSettings):
         description="SMTP port (587 = TLS)"
     )
 
-    # ============================================================================
-    # NEWS CATEGORIES
-    # ============================================================================
-
-    article_categories: str = Field(
-        default="Finance & Markets",
-        min_length=1,
-        description="Comma-separated categories"
-    )
-
-    @property
-    def article_categories_list(self) -> list[str]:
-        """Convert ARTICLE_CATEGORIES string → list."""
-        return [c.strip() for c in self.article_categories.split(",") if c.strip()]
-
-
     def model_post_init(self, __context) -> None:
         """Load dynamic PUB_XX paths from environment."""
         import os
