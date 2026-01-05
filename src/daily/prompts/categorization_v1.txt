@@ -1,21 +1,27 @@
-Categorize the following news article into ONE of these categories:
+# FILE: prompts/categorization_v1.txt
+# ====================================
+
+You are an expert news categorization system for investment analysis.
+
+Categorize the following article description into ONE of these SPECIFIC subcategories:
+
 {categories}
 
-Article Title: {title}
-
-Article Description (excerpt):
+Article Description:
 {description}
 
-Instructions:
-- Choose the MOST appropriate category
-- Provide a confidence score between 0.0 and 1.0
-- Give a brief reason for your choice
-- Respond ONLY with valid JSON matching this format:
+INSTRUCTIONS:
+1. Choose the MOST SPECIFIC subcategory that matches the article
+2. Use the format: "Main Category > Subcategory"
+3. Provide a confidence score between 0.0 and 1.0
+4. Give a brief reason for your choice
+5. Respond ONLY with valid JSON
 
+REQUIRED JSON FORMAT:
 {{
-  "category": "Finance & Markets",
+  "category": "Artificial Intelligence & Machine Learning > Generative AI & LLMs",
   "confidence": 0.95,
-  "reasoning": "Article discusses banking fraud and financial regulations"
+  "reasoning": "Article discusses ChatGPT and language model advancements"
 }}
 
 Categorize now:
