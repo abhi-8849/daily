@@ -5,6 +5,7 @@ LLM reasoning tool for article categorization and summarization.
 Path: src/daily/tools/llm_reasoner.py
 """
 
+import asyncio
 from pathlib import Path
 
 from pydantic import BaseModel, Field
@@ -170,7 +171,6 @@ class LLMReasoner(BaseTool):
         prompt_file = self.prompts_dir / "categorization_v1.txt"
         prompt_template = prompt_file.read_text()
 
-        # Get description from dict
         description = article.description
 
         # Format categories for prompt
@@ -185,7 +185,7 @@ class LLMReasoner(BaseTool):
         logger.debug(f"Categorizing article: {description[:50]}...")
 
         # Get structured output from LLM
-        result = self.client.generate_structured(
+        result = await self.client.generate_structured(
             prompt=prompt,
             schema=CategoryResult,
             system_prompt="You are a news article categorization expert.",
@@ -196,6 +196,33 @@ class LLMReasoner(BaseTool):
             f"Categorized as {result.category} (confidence: {result.confidence:.2f})"
         )
         return result
+
+
+    async def categorize_batch(
+        self,
+        articles: list[Article],
+        model: str | None = None
+    ) -> list[tuple[Article, CategoryResult | None, str | None]]:
+        """
+        Categorize multiple articles in parallel.
+
+        Args:
+            articles: List of articles to categorize
+            model: Optional model override
+
+        Returns:
+            List of tuples: (article, CategoryResult or None, error or None)
+        """
+
+        async def categorize_one(article: Article) -> tuple[Article, CategoryResult | None, str | None]:
+            try:
+                result = await self.categorize(article, model=model)
+                return (article, result, None)
+            except Exception as e:
+                return (article, None, str(e))
+
+        tasks = [categorize_one(article) for article in articles]
+        return await asyncio.gather(*tasks)
 
 
     async def summarize(self, article: Article, model: str | None = None) -> SummaryResult:
@@ -224,10 +251,9 @@ class LLMReasoner(BaseTool):
             content=article.content
         )
 
-        logger.debug(f"Summarizing: {article.title[:50]}...")
 
         # Get structured output from LLM
-        result = self.client.generate_structured(
+        result = await self.client.generate_structured(
             prompt=prompt,
             schema=SummaryResult,
             system_prompt="You are a news article summarization expert.",

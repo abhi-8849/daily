@@ -10,6 +10,7 @@ from datetime import datetime
 
 from playwright.async_api import async_playwright, Browser, Page, TimeoutError as PlaywrightTimeout
 
+from daily.models.article import Article
 from daily.config.settings import settings
 from daily.tools.base_tool import BaseTool, ToolResult
 from daily.utils.logger import get_logger
@@ -316,7 +317,7 @@ class PublicationNavigator(BaseTool):
         today_str = datetime.now().strftime("%B %d, %Y")
         logger.info(f"🔍 Extracting today's articles from: {parent_url}")
 
-        all_articles = []
+        all_articles: list[Article] = []
         page_num = 1
 
         while True:
@@ -349,7 +350,7 @@ class PublicationNavigator(BaseTool):
         return ToolResult(success=True, data={"articles": all_articles}, error=None)
 
 
-    async def _get_today_articles(self, today_str: str) -> tuple[list[dict], bool]:
+    async def _get_today_articles(self, today_str: str) -> tuple[list[Article], bool]:
         """
         Extract today's articles from current page only.
 
@@ -361,7 +362,7 @@ class PublicationNavigator(BaseTool):
 
         scripts = self.page.locator('script[type="application/ld+json"]')
 
-        articles = []
+        articles: list[Article] = []
         has_today = False
 
         count = await scripts.count()
@@ -379,10 +380,8 @@ class PublicationNavigator(BaseTool):
                             url = article.get("url")
                             description = article.get("description")
                             if url and description:
-                                articles.append({
-                                    "url": article.get("url"),
-                                    "description": article.get("description")
-                                })
+                                article = Article(url=url, description=description)
+                                articles.append(article)
             except:
                 continue
 

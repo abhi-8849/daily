@@ -99,16 +99,24 @@ class OllamaClient:
             config: Optional configuration. Uses defaults if not provided.
         """
         self.config = config or OllamaConfig()
-        self.client = httpx.Client(timeout=self.config.timeout)
+        self.client = httpx.AsyncClient(timeout=self.config.timeout)
 
         logger.info(
             f"Initialized OllamaClient with model: {self.config.model}"
         )
 
-    def __del__(self):
-        """Cleanup HTTP client on deletion."""
-        if hasattr(self, 'client'):
-            self.client.close()
+    async def __aenter__(self):
+        """Async context manager entry."""
+        return self
+
+    async def __aexit__(self, exc_type, exc_val, exc_tb):
+        """Async context manager exit."""
+        await self.client.aclose()
+
+    async def close(self) -> None:
+        """Close the HTTP client."""
+        await self.client.aclose()
+
 
     @retry(
         # Retry on connection errors (e.g., Ollama not running)
@@ -122,7 +130,7 @@ class OllamaClient:
             f"Retry attempt {retry_state.attempt_number} after error"
         )
     )
-    def generate(
+    async def generate(
         self,
         prompt: str,
         system_prompt: str | None = None,
@@ -176,7 +184,7 @@ class OllamaClient:
 
         try:
             # Send POST request to Ollama
-            response = self.client.post(
+            response = await self.client.post(
                 f"{self.config.base_url}/api/generate",
                 json=payload
             )
@@ -203,7 +211,7 @@ class OllamaClient:
             logger.error(f"Ollama API error: {e.response.status_code}")
             raise
 
-    def generate_structured(
+    async def generate_structured(
         self,
         prompt: str,
         schema: type[BaseModel],
@@ -269,7 +277,7 @@ class OllamaClient:
                 logger.debug(f"Structured generation attempt {attempt + 1}")
 
                 # Generate text
-                response = self.generate(
+                response = await self.generate(
                     prompt=prompt,
                     system_prompt=full_system_prompt,
                     temperature=0.1,  # Low temp for structured output
@@ -310,7 +318,7 @@ class OllamaClient:
                         f"{max_retries + 1} attempts. Last error: {e}"
                     )
 
-    def test_connection(self) -> bool:
+    async def test_connection(self) -> bool:
         """
         Test if Ollama server is reachable.
 
@@ -318,7 +326,7 @@ class OllamaClient:
             True if connected, False otherwise
         """
         try:
-            response = self.client.get(f"{self.config.base_url}/api/tags")
+            response = await self.client.get(f"{self.config.base_url}/api/tags")
             return response.status_code == 200
         except Exception as e:
             logger.error(f"Ollama connection test failed: {e}")

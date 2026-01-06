@@ -52,7 +52,12 @@ class Article(BaseModel):
         }
     )
 
-    title: str = Field(..., min_length=4, max_length=500, description="Article headline")
+    title: str | None = Field(
+        default=None,
+        min_length=4,
+        max_length=500,
+        description="Article headline"
+    )
     short_desc: str | None = Field(default=None, max_length=500, description="Short description")
     description: str = Field(min_length=10, description="Article description")
 
@@ -101,11 +106,13 @@ class Article(BaseModel):
 
     @field_validator("title")
     @classmethod
-    def validate_title(cls, v: str) -> str:
+    def validate_title(cls, v: str | None) -> str | None:
         """Validate and clean article title."""
+        if v is None:
+            return None
         stripped = v.strip()
         if not stripped:
-            raise ValueError("Title cannot be empty")
+            return None
         return stripped
 
     @field_validator("content")

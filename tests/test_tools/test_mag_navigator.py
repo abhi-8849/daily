@@ -720,8 +720,8 @@ class TestGetTodayArticles:
 
         assert has_today is True
         assert len(articles) == 1
-        assert articles[0]["url"] == "https://example.com/story1"
-        assert articles[0]["description"] == "Test description 1"
+        assert articles[0].url == "https://example.com/story1"
+        assert articles[0].description == "Test description 1"
 
     @pytest.mark.asyncio
     async def test_get_today_articles_no_match(self):
