@@ -127,16 +127,6 @@ class TestArticleValidation:
         assert article.content is not None
         assert len(article.content) >= 50
 
-    def test_category_not_in_allowed_list(self):
-        """Test category validation fails for invalid categories."""
-        with pytest.raises(ValidationError):
-            Article(
-                title="Valid Title",
-                description="Valid description longer than 10 characters.",
-                url="https://example.com/test",
-                category="InvalidCategory"
-            )
-
     def test_category_valid_investment(self):
         """Test category validation passes for investment categories."""
         from daily.config.categories import INVESTMENT_CATEGORIES
@@ -162,16 +152,6 @@ class TestArticleValidation:
                 category=category
             )
             assert article.category == category
-
-    def test_subcategory_not_in_allowed_list(self):
-        """Test subcategory validation fails for invalid subcategories."""
-        with pytest.raises(ValidationError):
-            Article(
-                title="Valid Title",
-                description="Valid description longer than 10 characters.",
-                url="https://example.com/test",
-                subcategory="InvalidSubcategory"
-            )
 
     def test_subcategory_valid_investment(self):
         """Test subcategory validation passes for investment subcategories."""

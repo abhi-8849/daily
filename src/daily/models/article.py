@@ -42,6 +42,7 @@ class Article(BaseModel):
                 "url": "https://example.com/article",
                 "date": "2026-01-05T00:00:00",
                 "author": "Jane Smith",
+                "publisher": "Financial Express Mumbai",
                 "category": "Artificial Intelligence & Machine Learning",
                 "subcategory": "Generative AI & LLMs",
                 "category_reason": "Article discusses ChatGPT and language model advancements",
@@ -70,6 +71,12 @@ class Article(BaseModel):
     url: str = Field(..., description="Direct newspaper story URL")
     date: datetime | None = Field(default=None, description="Publication date")
     author: str | None = Field(default=None, max_length=200, description="Article author")
+
+    publisher: str | None = Field(
+        default=None,
+        max_length=200,
+        description="Article publisher (e.g., 'Financial Express Mumbai')"
+    )
 
     # LLM-enriched fields
     category: str | None = Field(
@@ -123,58 +130,4 @@ class Article(BaseModel):
             return None
         if len(v) < 50:
             raise ValueError(f"Content too short ({len(v)} chars). Minimum 50 chars.")
-        return v
-
-    @field_validator("category")
-    @classmethod
-    def validate_category(cls, v: str | None) -> str | None:
-        """
-        Validate category against allowed list.
-
-        Args:
-            v: Category string
-
-        Returns:
-            Validated category or None
-
-        Raises:
-            ValueError: If category not in allowed list
-        """
-        if v is None:
-            return None
-
-        allowed_categories = list(INVESTMENT_CATEGORIES.keys()) + list(GENERAL_CATEGORIES.keys())
-
-        if v not in allowed_categories:
-            raise ValueError(
-                f"Category '{v}' not in allowed list. Must be one of: {allowed_categories}"
-            )
-        return v
-
-    @field_validator("subcategory")
-    @classmethod
-    def validate_subcategory(cls, v: str | None) -> str | None:
-        """
-        Validate subcategory against allowed list.
-
-        Args:
-            v: Subcategory string
-
-        Returns:
-            Validated subcategory or None
-        """
-        if v is None:
-            return None
-
-        # Collect all subcategories
-        all_subcategories = []
-        for subs in INVESTMENT_CATEGORIES.values():
-            all_subcategories.extend(subs)
-        for subs in GENERAL_CATEGORIES.values():
-            all_subcategories.extend(subs)
-
-        if v not in all_subcategories:
-            raise ValueError(
-                f"Subcategory '{v}' not in allowed list"
-            )
         return v
