@@ -40,7 +40,6 @@ class TestCategoryStructure:
             assert isinstance(subcategories, list)
             assert len(subcategories) > 0
 
-            # Check subcategories are non-empty strings
             for sub in subcategories:
                 assert isinstance(sub, str)
                 assert len(sub) > 0
@@ -68,10 +67,10 @@ class TestCategoryStructure:
     def test_expected_investment_categories_present(self):
         """Test key investment categories are present."""
         expected = [
-            "Artificial Intelligence & Machine Learning",
-            "Semiconductors & Hardware",
-            "Clean Energy & Renewables",
-            "Fintech & Digital Banking"
+            "Artificial Intelligence",
+            "Semiconductors",
+            "Energy",
+            "Fintech"
         ]
 
         for category in expected:
@@ -80,13 +79,27 @@ class TestCategoryStructure:
     def test_expected_general_categories_present(self):
         """Test key general categories are present."""
         expected = [
-            "Politics & Elections",
-            "Sports & Athletics",
-            "Entertainment & Celebrity"
+            "Politics",
+            "Sports",
+            "Entertainment"
         ]
 
         for category in expected:
             assert category in GENERAL_CATEGORIES, f"Missing: {category}"
+
+    def test_investment_categories_count(self):
+        """Test expected number of investment categories."""
+        assert len(INVESTMENT_CATEGORIES) == 27
+
+    def test_general_categories_count(self):
+        """Test expected number of general categories."""
+        assert len(GENERAL_CATEGORIES) == 10
+
+    def test_all_categories_have_other_option(self):
+        """Test that most categories include 'Other' as subcategory."""
+        for main_category, subcategories in INVESTMENT_CATEGORIES.items():
+            if main_category != "Uncategorized Investment":
+                assert "Other" in subcategories, f"{main_category} missing 'Other'"
 
 
 class TestFlattenCategoriesFunction:
@@ -95,15 +108,15 @@ class TestFlattenCategoriesFunction:
     def test_flatten_simple_dict(self):
         """Test flattening a simple category dict."""
         test_dict = {
-            "AI & ML": ["Generative AI", "Computer Vision"],
+            "AI": ["Generative AI", "Computer Vision"],
             "Robotics": ["Industrial Robots"]
         }
 
         result = flatten_categories(test_dict)
 
         assert len(result) == 3
-        assert "AI & ML > Generative AI" in result
-        assert "AI & ML > Computer Vision" in result
+        assert "AI > Generative AI" in result
+        assert "AI > Computer Vision" in result
         assert "Robotics > Industrial Robots" in result
 
     def test_flatten_empty_dict(self):
@@ -120,7 +133,6 @@ class TestFlattenCategoriesFunction:
 
         result = flatten_categories(test_dict)
 
-        # Should maintain order
         assert result[0] == "Category A > Sub 1"
         assert result[1] == "Category A > Sub 2"
         assert result[2] == "Category B > Sub 3"
@@ -128,14 +140,30 @@ class TestFlattenCategoriesFunction:
     def test_flatten_with_special_characters(self):
         """Test flattening with special characters in names."""
         test_dict = {
-            "AI & ML": ["Gen AI & LLMs"],
+            "AI": ["Gen AI, LLMs"],
             "Cloud": ["Multi-Cloud"]
         }
 
         result = flatten_categories(test_dict)
 
-        assert "AI & ML > Gen AI & LLMs" in result
+        assert "AI > Gen AI, LLMs" in result
         assert "Cloud > Multi-Cloud" in result
+
+    def test_flatten_investment_categories(self):
+        """Test flattening actual investment categories."""
+        result = flatten_categories(INVESTMENT_CATEGORIES)
+
+        assert len(result) > 0
+        assert all(" > " in item for item in result)
+        assert "Artificial Intelligence > Generative AI, LLMs" in result
+
+    def test_flatten_general_categories(self):
+        """Test flattening actual general categories."""
+        result = flatten_categories(GENERAL_CATEGORIES)
+
+        assert len(result) > 0
+        assert all(" > " in item for item in result)
+        assert "Sports > Cricket" in result
 
 
 class TestSubcategoryLists:
@@ -160,7 +188,7 @@ class TestSubcategoryLists:
             assert isinstance(subcategory, str)
             assert " > " in subcategory, f"Invalid format: {subcategory}"
 
-            parts = subcategory.split(" > ")
+            parts = subcategory.split(" > ", 1)
             assert len(parts) == 2
             assert len(parts[0]) > 0
             assert len(parts[1]) > 0
@@ -171,7 +199,7 @@ class TestSubcategoryLists:
             assert isinstance(subcategory, str)
             assert " > " in subcategory
 
-            parts = subcategory.split(" > ")
+            parts = subcategory.split(" > ", 1)
             assert len(parts) == 2
 
     def test_no_duplicate_subcategories(self):
@@ -179,31 +207,45 @@ class TestSubcategoryLists:
         assert len(ALL_SUBCATEGORIES) == len(set(ALL_SUBCATEGORIES))
 
     def test_subcategories_count(self):
-        """Test reasonable number of subcategories."""
-        # Should have at least 50 total subcategories
-        assert len(ALL_SUBCATEGORIES) >= 50
-
-        # Investment should be majority
-        assert len(INVESTMENT_SUBCATEGORIES) > len(GENERAL_SUBCATEGORIES)
+        """Test expected number of subcategories."""
+        assert len(INVESTMENT_SUBCATEGORIES) == 171
+        assert len(GENERAL_SUBCATEGORIES) == 57
+        assert len(ALL_SUBCATEGORIES) == 228
 
     def test_specific_subcategories_present(self):
         """Test specific expected subcategories are present."""
         expected_investment = [
-            "Artificial Intelligence & Machine Learning > Generative AI & LLMs",
-            "Clean Energy & Renewables > Energy Storage & Batteries",
-            "Fintech & Digital Banking > Digital Payments & UPI"
+            "Artificial Intelligence > Generative AI, LLMs",
+            "Energy > Energy Storage, Batteries",
+            "Fintech > Digital Payments, UPI"
         ]
 
         for subcategory in expected_investment:
             assert subcategory in INVESTMENT_SUBCATEGORIES, f"Missing: {subcategory}"
 
         expected_general = [
-            "Sports & Athletics > Cricket",
-            "Politics & Elections > National Politics"
+            "Sports > Cricket",
+            "Politics > National Politics"
         ]
 
         for subcategory in expected_general:
             assert subcategory in GENERAL_SUBCATEGORIES, f"Missing: {subcategory}"
+
+    def test_all_subcategories_non_empty(self):
+        """Test all subcategories are non-empty strings."""
+        for subcategory in ALL_SUBCATEGORIES:
+            assert isinstance(subcategory, str)
+            assert len(subcategory) > 0
+
+    def test_subcategory_main_exists(self):
+        """Test that main category in subcategory exists."""
+        for subcategory in INVESTMENT_SUBCATEGORIES:
+            main = subcategory.split(" > ")[0]
+            assert main in INVESTMENT_CATEGORIES
+
+        for subcategory in GENERAL_SUBCATEGORIES:
+            main = subcategory.split(" > ")[0]
+            assert main in GENERAL_CATEGORIES
 
 
 class TestInvestmentMainCategories:
@@ -226,6 +268,14 @@ class TestInvestmentMainCategories:
     def test_correct_count(self):
         """Test set has correct number of categories."""
         assert len(INVESTMENT_MAIN_CATEGORIES) == len(INVESTMENT_CATEGORIES)
+        assert len(INVESTMENT_MAIN_CATEGORIES) == 27
+
+    def test_set_immutability(self):
+        """Test that set is properly defined."""
+        original_len = len(INVESTMENT_MAIN_CATEGORIES)
+        test_set = INVESTMENT_MAIN_CATEGORIES.copy()
+        test_set.add("Test Category")
+        assert len(INVESTMENT_MAIN_CATEGORIES) == original_len
 
 
 class TestIsInvestmentCategoryFunction:
@@ -233,15 +283,15 @@ class TestIsInvestmentCategoryFunction:
 
     def test_investment_category_returns_true(self):
         """Test function returns True for investment categories."""
-        assert is_investment_category("Artificial Intelligence & Machine Learning") == True
-        assert is_investment_category("Clean Energy & Renewables") == True
-        assert is_investment_category("Fintech & Digital Banking") == True
+        assert is_investment_category("Artificial Intelligence") == True
+        assert is_investment_category("Energy") == True
+        assert is_investment_category("Fintech") == True
 
     def test_general_category_returns_false(self):
         """Test function returns False for general categories."""
-        assert is_investment_category("Sports & Athletics") == False
-        assert is_investment_category("Politics & Elections") == False
-        assert is_investment_category("Entertainment & Celebrity") == False
+        assert is_investment_category("Sports") == False
+        assert is_investment_category("Politics") == False
+        assert is_investment_category("Entertainment") == False
 
     def test_invalid_category_returns_false(self):
         """Test function returns False for non-existent categories."""
@@ -261,12 +311,18 @@ class TestIsInvestmentCategoryFunction:
 
     def test_case_sensitive(self):
         """Test function is case-sensitive."""
-        # Correct case
-        assert is_investment_category("Artificial Intelligence & Machine Learning") == True
+        assert is_investment_category("Artificial Intelligence") == True
+        assert is_investment_category("artificial intelligence") == False
+        assert is_investment_category("ARTIFICIAL INTELLIGENCE") == False
 
-        # Wrong case should return False
-        assert is_investment_category("artificial intelligence & machine learning") == False
-        assert is_investment_category("ARTIFICIAL INTELLIGENCE & MACHINE LEARNING") == False
+    def test_with_subcategory_format(self):
+        """Test function with full subcategory format returns False."""
+        assert is_investment_category("Artificial Intelligence > Generative AI, LLMs") == False
+
+    def test_partial_matches(self):
+        """Test partial matches return False."""
+        assert is_investment_category("Artificial") == False
+        assert is_investment_category("Intelligence") == False
 
 
 class TestSplitCategoryFunction:
@@ -274,31 +330,30 @@ class TestSplitCategoryFunction:
 
     def test_split_valid_category(self):
         """Test splitting valid 'Main > Sub' format."""
-        main, sub = split_category("AI & ML > Generative AI")
+        main, sub = split_category("AI > Generative AI")
 
-        assert main == "AI & ML"
+        assert main == "AI"
         assert sub == "Generative AI"
 
     def test_split_with_spaces(self):
         """Test splitting handles extra spaces."""
-        main, sub = split_category("AI & ML  >  Generative AI")
+        main, sub = split_category("AI  >  Generative AI")
 
-        assert main == "AI & ML"
+        assert main == "AI"
         assert sub == "Generative AI"
 
     def test_split_long_names(self):
         """Test splitting with long category names."""
-        full = "Artificial Intelligence & Machine Learning > Generative AI & LLMs"
+        full = "Artificial Intelligence > Generative AI, LLMs"
         main, sub = split_category(full)
 
-        assert main == "Artificial Intelligence & Machine Learning"
-        assert sub == "Generative AI & LLMs"
+        assert main == "Artificial Intelligence"
+        assert sub == "Generative AI, LLMs"
 
     def test_split_without_separator(self):
         """Test splitting category without separator."""
         main, sub = split_category("Just Main Category")
 
-        # Should return same value for both
         assert main == "Just Main Category"
         assert sub == "Just Main Category"
 
@@ -314,7 +369,7 @@ class TestSplitCategoryFunction:
         main, sub = split_category("Main > Sub1 > Sub2")
 
         assert main == "Main"
-        assert sub == "Sub1 > Sub2"  # Rest is treated as subcategory
+        assert sub == "Sub1 > Sub2"
 
     def test_split_all_investment_subcategories(self):
         """Test splitting all investment subcategories works."""
@@ -336,6 +391,22 @@ class TestSplitCategoryFunction:
             assert main in GENERAL_CATEGORIES
             assert sub in GENERAL_CATEGORIES[main]
 
+    def test_split_with_commas(self):
+        """Test splitting categories with commas in names."""
+        main, sub = split_category("Energy > Solar, Wind")
+
+        assert main == "Energy"
+        assert sub == "Solar, Wind"
+
+    def test_split_returns_tuple(self):
+        """Test split always returns a tuple of two strings."""
+        result = split_category("Test > Subcategory")
+
+        assert isinstance(result, tuple)
+        assert len(result) == 2
+        assert isinstance(result[0], str)
+        assert isinstance(result[1], str)
+
 
 class TestCategoryConsistency:
     """Test consistency across category structures."""
@@ -344,6 +415,11 @@ class TestCategoryConsistency:
         """Test INVESTMENT_SUBCATEGORIES matches flattened dict."""
         expected = flatten_categories(INVESTMENT_CATEGORIES)
         assert set(INVESTMENT_SUBCATEGORIES) == set(expected)
+
+    def test_general_flattened_matches_dict(self):
+        """Test GENERAL_SUBCATEGORIES matches flattened dict."""
+        expected = flatten_categories(GENERAL_CATEGORIES)
+        assert set(GENERAL_SUBCATEGORIES) == set(expected)
 
     def test_all_main_categories_unique(self):
         """Test all main category names are unique across both dicts."""
@@ -370,22 +446,34 @@ class TestCategoryConsistency:
         """Test INVESTMENT_MAIN_CATEGORIES matches dict keys."""
         assert INVESTMENT_MAIN_CATEGORIES == set(INVESTMENT_CATEGORIES.keys())
 
+    def test_no_empty_subcategory_lists(self):
+        """Test no category has empty subcategory list."""
+        for category, subcategories in INVESTMENT_CATEGORIES.items():
+            assert len(subcategories) > 0, f"{category} has no subcategories"
+
+        for category, subcategories in GENERAL_CATEGORIES.items():
+            assert len(subcategories) > 0, f"{category} has no subcategories"
+
+    def test_subcategory_uniqueness_within_category(self):
+        """Test subcategories are unique within each main category."""
+        for main_category, subcategories in INVESTMENT_CATEGORIES.items():
+            assert len(subcategories) == len(set(subcategories)),                 f"Duplicate subcategories in {main_category}"
+
+        for main_category, subcategories in GENERAL_CATEGORIES.items():
+            assert len(subcategories) == len(set(subcategories)),                 f"Duplicate subcategories in {main_category}"
+
 
 class TestCategoryIntegration:
     """Integration tests combining multiple category functions."""
 
     def test_full_workflow_investment(self):
         """Test full workflow: dict -> flatten -> split -> validate."""
-        # Start with investment categories
         flattened = flatten_categories(INVESTMENT_CATEGORIES)
 
-        # Pick first one
         full_category = flattened[0]
 
-        # Split it
         main, sub = split_category(full_category)
 
-        # Validate
         assert is_investment_category(main) == True
         assert main in INVESTMENT_CATEGORIES
         assert sub in INVESTMENT_CATEGORIES[main]
@@ -402,16 +490,90 @@ class TestCategoryIntegration:
 
     def test_categorization_pipeline(self):
         """Test simulated categorization pipeline."""
-        # Simulate LLM returning a full category
-        llm_output = "Artificial Intelligence & Machine Learning > Generative AI & LLMs"
+        llm_output = "Artificial Intelligence > Generative AI, LLMs"
 
-        # Split into main and sub
         category, subcategory = split_category(llm_output)
 
-        # Check if investment
         is_investment = is_investment_category(category)
 
-        # Validate
-        assert category == "Artificial Intelligence & Machine Learning"
-        assert subcategory == "Generative AI & LLMs"
+        assert category == "Artificial Intelligence"
+        assert subcategory == "Generative AI, LLMs"
         assert is_investment == True
+
+    def test_lookup_all_subcategories(self):
+        """Test lookup of all subcategories through split and validate."""
+        for full_category in ALL_SUBCATEGORIES:
+            main, sub = split_category(full_category)
+
+            is_inv = is_investment_category(main)
+
+            if is_inv:
+                assert main in INVESTMENT_CATEGORIES
+                assert sub in INVESTMENT_CATEGORIES[main]
+            else:
+                assert main in GENERAL_CATEGORIES
+                assert sub in GENERAL_CATEGORIES[main]
+
+    def test_category_classification(self):
+        """Test category classification logic."""
+        investment_samples = [
+            "Artificial Intelligence > AI Infrastructure, Chips",
+            "Energy > Nuclear, Fusion",
+            "Fintech > Digital Payments, UPI"
+        ]
+
+        for sample in investment_samples:
+            main, sub = split_category(sample)
+            assert is_investment_category(main) == True
+
+        general_samples = [
+            "Sports > Cricket",
+            "Politics > National Politics",
+            "Entertainment > Movies, Cinema"
+        ]
+
+        for sample in general_samples:
+            main, sub = split_category(sample)
+            assert is_investment_category(main) == False
+
+    def test_edge_cases(self):
+        """Test edge cases in category processing."""
+        main, sub = split_category("")
+        assert main == ""
+        assert sub == ""
+        assert is_investment_category(main) == False
+
+        main, sub = split_category("NoSeparator")
+        assert main == "NoSeparator"
+        assert sub == "NoSeparator"
+
+
+class TestDataIntegrity:
+    """Test data integrity and quality."""
+
+    def test_category_naming_conventions(self):
+        """Test category names follow conventions."""
+        for main_category in INVESTMENT_CATEGORIES.keys():
+            assert main_category[0].isupper(), f"{main_category} doesn't start with capital"
+
+        for main_category in GENERAL_CATEGORIES.keys():
+            assert main_category[0].isupper(), f"{main_category} doesn't start with capital"
+
+    def test_subcategory_consistency(self):
+        """Test subcategories have consistent formatting."""
+        for main_category, subcategories in INVESTMENT_CATEGORIES.items():
+            for sub in subcategories:
+                assert not sub.startswith(" "), f"Leading space in {main_category} > {sub}"
+                assert not sub.endswith(" "), f"Trailing space in {main_category} > {sub}"
+
+    def test_minimum_subcategories_per_category(self):
+        """Test each category has minimum number of subcategories."""
+        for main_category, subcategories in INVESTMENT_CATEGORIES.items():
+            assert len(subcategories) >= 2, f"{main_category} has too few subcategories"
+
+    def test_all_categories_accessible(self):
+        """Test all categories are accessible through exports."""
+        assert len(INVESTMENT_SUBCATEGORIES) > 0
+        assert len(GENERAL_SUBCATEGORIES) > 0
+        assert len(ALL_SUBCATEGORIES) > 0
+        assert len(INVESTMENT_MAIN_CATEGORIES) > 0

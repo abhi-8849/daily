@@ -9,225 +9,354 @@ Path: daily/config/categories.py
 # ============================================================================
 
 INVESTMENT_CATEGORIES = {
-    "Artificial Intelligence & Machine Learning": [
-        "Generative AI & LLMs",
-        "AI Infrastructure & Chips",
+    # Technology
+    "Artificial Intelligence": [
+        "Generative AI, LLMs",
+        "AI Infrastructure, Chips",
         "Enterprise AI Solutions",
-        "AI in Healthcare & Drug Discovery",
-        "Autonomous Systems & Robotics"
+        "AI in Healthcare, Drug Discovery",
+        "Autonomous Systems, Robotics",
+        "Other"
     ],
-    "Quantum Computing & Advanced Computing": [
-        "Quantum Hardware & Software",
+
+    "Advanced Computing": [
+        "Quantum Hardware, Software",
         "Quantum Cryptography",
         "High-Performance Computing",
         "Edge Computing",
-        "Neuromorphic Computing"
+        "Neuromorphic Computing",
+        "Other"
     ],
-    "Semiconductors & Hardware": [
-        "Chip Manufacturing & Foundries",
-        "Chip Design & IP",
-        "Memory & Storage Technology",
+
+    "Semiconductors": [
+        "Chip Manufacturing, Foundries",
+        "Chip Design, IP",
+        "Memory, Storage Technology",
         "Advanced Packaging",
-        "Semiconductor Equipment"
+        "Semiconductor Equipment",
+        "Other"
     ],
-    "Clean Energy & Renewables": [
-        "Solar & Wind Technology",
-        "Energy Storage & Batteries",
-        "Hydrogen Economy",
-        "Nuclear & Fusion Energy",
-        "Grid Modernization & Smart Grid"
-    ],
-    "Electric Vehicles & Mobility": [
-        "EV Manufacturers",
-        "EV Battery Technology",
-        "Charging Infrastructure",
-        "Autonomous Driving Technology",
-        "Shared Mobility & Transportation"
-    ],
-    "Biotechnology & Life Sciences": [
-        "Gene Therapy & CRISPR",
-        "Immunotherapy & Cancer Treatment",
-        "Personalized Medicine",
-        "Bioinformatics & Computational Biology",
-        "Synthetic Biology"
-    ],
-    "Healthcare Innovation & Digital Health": [
-        "Telemedicine & Remote Care",
-        "Medical Devices & Diagnostics",
-        "Health Data & Analytics",
-        "Mental Health Tech",
-        "Preventive Healthcare"
-    ],
-    "Space Technology & Aerospace": [
-        "Satellite Technology & Broadband",
-        "Space Exploration & Mining",
-        "Launch Services",
-        "Space Manufacturing",
-        "Defense & Aerospace Systems"
-    ],
-    "Fintech & Digital Banking": [
-        "Digital Payments & UPI",
-        "Neobanks & Challenger Banks",
-        "Lending & Credit Tech",
-        "Wealth Management & Robo-Advisors",
-        "Insurance Tech (InsurTech)"
-    ],
-    "Blockchain & Digital Assets": [
-        "Cryptocurrency Infrastructure",
-        "DeFi (Decentralized Finance)",
-        "NFTs & Digital Ownership",
-        "Enterprise Blockchain Solutions",
-        "CBDCs & Digital Currencies"
-    ],
-    "Cloud Computing & Infrastructure": [
+
+    "Cloud Computing": [
         "Public Cloud Platforms",
-        "Multi-Cloud & Hybrid Solutions",
+        "Multi-Cloud, Hybrid Solutions",
         "Cloud Security",
-        "Serverless & Edge Computing",
-        "Cloud-Native Development"
+        "Serverless, Edge Computing",
+        "Cloud-Native Development",
+        "Other"
     ],
-    "Cybersecurity & Data Privacy": [
+
+    "Cybersecurity": [
         "Network Security",
-        "Identity & Access Management",
+        "Identity, Access Management",
         "Zero Trust Security",
         "Cloud Security",
-        "Threat Intelligence & Detection"
+        "Threat Intelligence, Detection",
+        "Other"
     ],
-    "E-commerce & Retail Tech": [
+
+    # Energy & Transportation
+    "Energy": [
+        "Solar, Wind",
+        "Energy Storage, Batteries",
+        "Hydrogen",
+        "Nuclear, Fusion",
+        "Oil, Gas",
+        "Coal, Thermal Power",
+        "Grid Modernization",
+        "Other"
+    ],
+
+    "Automotive": [
+        "Electric Vehicles",
+        "EV Battery Technology",
+        "Charging Infrastructure",
+        "Autonomous Driving",
+        "ICE Manufacturers",
+        "Two-Wheeler Manufacturers",
+        "Auto Components, Parts",
+        "Commercial Vehicles",
+        "Shared Mobility",
+        "Other"
+    ],
+
+    "Aviation": [
+        "Commercial Airlines",
+        "Aircraft Manufacturing",
+        "Airports, Ground Services",
+        "Satellite Technology",
+        "Space Exploration, Mining",
+        "Launch Services",
+        "Defense Aerospace",
+        "Other"
+    ],
+
+    # Finance
+    "Banking": [
+        "Commercial Banking",
+        "Investment Banking, Capital Markets",
+        "Microfinance, Rural Banking",
+        "Banking Technology",
+        "Credit, Lending",
+        "Other"
+    ],
+
+    "Fintech": [
+        "Digital Payments, UPI",
+        "Neobanks, Challenger Banks",
+        "Lending, Credit Tech",
+        "Wealth Management, Robo-Advisors",
+        "Insurance Tech",
+        "Other"
+    ],
+
+    "Blockchain": [
+        "Cryptocurrency Infrastructure",
+        "Decentralized Finance",
+        "NFTs, Digital Ownership",
+        "Enterprise Blockchain",
+        "Digital Currencies, CBDCs",
+        "Other"
+    ],
+
+    # Healthcare
+    "Biotechnology": [
+        "Gene Therapy, CRISPR",
+        "Immunotherapy, Cancer Treatment",
+        "Personalized Medicine",
+        "Bioinformatics",
+        "Synthetic Biology",
+        "Drug Manufacturing",
+        "Other"
+    ],
+
+    "Healthcare Technology": [
+        "Telemedicine, Remote Care",
+        "Medical Devices, Diagnostics",
+        "Health Data, Analytics",
+        "Mental Health Tech",
+        "Preventive Healthcare",
+        "Other"
+    ],
+
+    # Consumer & Retail
+    "E-commerce": [
         "Direct-to-Consumer Brands",
-        "Quick Commerce & Delivery",
+        "Quick Commerce, Delivery",
         "Social Commerce",
         "Retail Automation",
-        "Supply Chain Technology"
+        "Supply Chain Technology",
+        "Other"
     ],
-    "Entertainment & Gaming": [
-        "Cloud Gaming & Streaming",
-        "Metaverse & Virtual Worlds",
+
+    "Gaming": [
+        "Cloud Gaming, Streaming",
+        "Metaverse, Virtual Worlds",
         "Esports",
-        "Content Creation & Streaming",
-        "Interactive Entertainment"
+        "Content Creation, Streaming",
+        "Interactive Entertainment",
+        "Other"
     ],
-    "Education Technology (EdTech)": [
+
+    "Education Technology": [
         "Online Learning Platforms",
-        "Corporate Training & Upskilling",
+        "Corporate Training, Upskilling",
         "K-12 Digital Education",
         "Higher Education Tech",
-        "Language Learning & Skill Development"
+        "Language Learning",
+        "Other"
     ],
-    "Agriculture Technology (AgriTech)": [
-        "Precision Farming",
-        "Vertical Farming & Indoor Agriculture",
-        "Agricultural Biotech",
-        "Farm Management Software",
-        "Food Supply Chain Tech"
+
+    "Food, Beverage": [
+        "Quick Service Restaurants",
+        "FMCG, Packaged Foods",
+        "Food Processing, Manufacturing",
+        "Beverage Industry",
+        "Food Retail, Distribution",
+        "Other"
     ],
-    "Real Estate & PropTech": [
-        "Smart Buildings & IoT",
+
+    # Infrastructure & Industrial
+    "Real Estate": [
+        "Smart Buildings, IoT",
         "Real Estate Platforms",
         "Construction Tech",
         "Property Management Software",
-        "Co-living & Co-working"
+        "Co-living, Co-working",
+        "Other"
     ],
-    "Manufacturing & Industry 4.0": [
+
+    "Infrastructure": [
+        "Roads, Highways",
+        "Ports, Airports",
+        "Railway Infrastructure",
+        "Urban Infrastructure, PPP",
+        "Heavy Engineering, EPC",
+        "Logistics, Supply Chain",
+        "Other"
+    ],
+
+    "Manufacturing": [
         "Industrial IoT",
-        "3D Printing & Additive Manufacturing",
+        "3D Printing, Additive Manufacturing",
         "Factory Automation",
         "Supply Chain Optimization",
-        "Predictive Maintenance"
+        "Predictive Maintenance",
+        "Other"
     ],
-    "Water Technology & Sustainability": [
-        "Water Purification & Treatment",
+
+    "Agriculture Technology": [
+        "Precision Farming",
+        "Vertical Farming, Indoor Agriculture",
+        "Agricultural Biotech",
+        "Farm Management Software",
+        "Food Supply Chain Tech",
+        "Other"
+    ],
+
+    # Other Sectors
+    "Telecommunications": [
+        "5G, 6G Infrastructure",
+        "Satellite Broadband",
+        "Network Operators",
+        "Fiber Optics",
+        "IoT Connectivity",
+        "Other"
+    ],
+
+    "Materials, Commodities": [
+        "Steel, Metals",
+        "Mining, Minerals",
+        "Chemicals, Petrochemicals",
+        "Building Materials",
+        "Commodity Trading",
+        "Other"
+    ],
+
+    "Water Technology": [
+        "Water Purification, Treatment",
         "Desalination Technology",
-        "Water Management & Conservation",
+        "Water Management, Conservation",
         "Wastewater Recycling",
-        "Smart Water Infrastructure"
+        "Smart Water Infrastructure",
+        "Other"
     ],
-    "Defense & National Security": [
-        "Cybersecurity & Intelligence",
-        "Unmanned Systems & Drones",
+
+    "Defense": [
+        "Cybersecurity, Intelligence",
+        "Unmanned Systems, Drones",
         "Military Technology",
         "Border Security Tech",
-        "Counter-Terrorism Solutions"
+        "Counter-Terrorism Solutions",
+        "Other"
     ],
-    "General Business News": [
-        "General Economic News",
-        "Unemployment Reports",
-        "Consumer Sentiment",
-        "General Market Commentary",
-        "Non-Tech Business News"
+
+    "Macroeconomics": [
+        "Market Commentary",
+        "Economic Policy",
+        "Corporate Earnings",
+        "Interest Rates, Inflation",
+        "Forex, Currency Markets",
+        "Commodity Markets",
+        "Other"
+    ],
+
+    "Uncategorized Investment": [
+        "Pending Classification",
+        "Mixed Sectors",
+        "Emerging Trends",
+        "Other"
     ]
 }
 
-# ============================================================================
-# GENERAL CATEGORIES (NON-PRIORITY)
-# ============================================================================
-
 GENERAL_CATEGORIES = {
-    "Politics & Elections": [
+    "Politics": [
         "National Politics",
         "International Relations",
-        "Elections & Campaigns",
+        "Elections, Campaigns",
         "Political Parties",
-        "Government Administration"
+        "Government Administration",
+        "Other"
     ],
-    "Sports & Athletics": [
+
+    "Sports": [
         "Cricket",
-        "Football & Soccer",
-        "Tennis & Badminton",
-        "Olympics & Championships",
-        "Local Sports"
+        "Football, Soccer",
+        "Tennis, Badminton",
+        "Olympics, Championships",
+        "Local Sports",
+        "Other"
     ],
-    "Entertainment & Celebrity": [
-        "Movies & Cinema",
+
+    "Entertainment": [
+        "Movies, Cinema",
         "Television Shows",
-        "Music & Concerts",
+        "Music, Concerts",
         "Celebrity News",
-        "Awards & Events"
+        "Awards, Events",
+        "Other"
     ],
-    "Crime & Law Enforcement": [
+
+    "Crime": [
         "Criminal Cases",
-        "Police & Investigation",
+        "Police, Investigation",
         "Court Rulings",
         "Legal Affairs",
-        "Accidents & Incidents"
+        "Accidents, Incidents",
+        "Other"
     ],
-    "Weather & Natural Disasters": [
+
+    "Weather": [
         "Weather Forecasts",
-        "Storms & Hurricanes",
+        "Storms, Hurricanes",
         "Earthquakes",
-        "Floods & Droughts",
-        "Climate Events"
+        "Floods, Droughts",
+        "Climate Events",
+        "Other"
     ],
-    "Social Issues & Activism": [
+
+    "Social Issues": [
         "Social Justice",
-        "Protests & Demonstrations",
+        "Protests, Demonstrations",
         "Human Rights",
-        "Gender & Equality",
-        "Community Issues"
+        "Gender, Equality",
+        "Community Issues",
+        "Other"
     ],
-    "Religion & Spirituality": [
+
+    "Religion": [
         "Religious Events",
         "Spiritual Leaders",
         "Places of Worship",
         "Faith-based News",
-        "Religious Conflicts"
+        "Religious Conflicts",
+        "Other"
     ],
-    "Lifestyle & Culture": [
-        "Fashion & Beauty",
-        "Food & Dining",
-        "Travel & Tourism",
-        "Home & Garden",
-        "Hobbies & Leisure"
+
+    "Lifestyle": [
+        "Fashion, Beauty",
+        "Food, Dining",
+        "Travel, Tourism",
+        "Home, Garden",
+        "Hobbies, Leisure",
+        "Other"
     ],
-    "Opinion & Editorial": [
+
+    "Opinion": [
         "Editorials",
         "Opinion Pieces",
         "Letters to Editor",
         "Commentary",
-        "Analysis & Perspective"
+        "Analysis, Perspective",
+        "Other"
+    ],
+
+    "Other": [
+        "Uncategorized",
+        "Mixed Topics",
+        "General News"
     ]
 }
-
 
 # ============================================================================
 # FLAT SUBCATEGORY LISTS (Pre-generated)
