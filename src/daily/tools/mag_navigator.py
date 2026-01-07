@@ -347,7 +347,7 @@ class PublicationNavigator(BaseTool):
             page_num += 1
 
         logger.info(f"✅ Found {len(all_articles)} today's articles")
-        return ToolResult(success=True, data={"articles": all_articles}, error=None)
+        return ToolResult(success=True, data=all_articles, error=None)
 
 
     async def _get_today_articles(self, today_str: str) -> tuple[list[Article], bool]:
@@ -380,7 +380,12 @@ class PublicationNavigator(BaseTool):
                             url = article.get("url")
                             description = article.get("description")
                             if url and description:
-                                article = Article(url=url, description=description)
+                                publisher = name.split("-", 1)[0].strip() if "-" in name else "Unknown"
+                                article = Article(
+                                    url=url,
+                                    description=description,
+                                    publisher = publisher
+                                )
                                 articles.append(article)
             except:
                 continue

@@ -583,7 +583,7 @@ class TestExtractArticlesURLAndDesc:
         result = await navigator._extract_articles_url_and_desc("/stories/...")
 
         assert result.success is True
-        assert len(result.data["articles"]) == 2
+        assert len(result.data) == 2
 
     @pytest.mark.asyncio
     async def test_extract_multiple_pages(self, mocker):
@@ -622,7 +622,7 @@ class TestExtractArticlesURLAndDesc:
         result = await navigator._extract_articles_url_and_desc("/stories/...")
 
         assert result.success is True
-        assert len(result.data["articles"]) == 1
+        assert len(result.data) == 1
 
     @pytest.mark.asyncio
     async def test_extract_no_articles(self, mocker):
@@ -640,7 +640,7 @@ class TestExtractArticlesURLAndDesc:
         result = await navigator._extract_articles_url_and_desc("/stories/...")
 
         assert result.success is True
-        assert len(result.data["articles"]) == 0
+        assert len(result.data) == 0
 
     @pytest.mark.asyncio
     async def test_extract_missing_parent_url(self):

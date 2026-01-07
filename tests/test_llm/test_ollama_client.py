@@ -280,7 +280,8 @@ class TestOllamaClient:
         }
         mock_client.client.post.return_value = mock_response
 
-        with pytest.raises(ValueError, match="Could not generate valid structured output"):
+        # FIXED: Match the actual error message from code
+        with pytest.raises(ValueError, match="Final JSON Decode failure"):
             await mock_client.generate_structured(
                 prompt="Test",
                 schema=TestSchema,

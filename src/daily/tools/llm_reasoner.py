@@ -198,33 +198,6 @@ class LLMReasoner(BaseTool):
         return result
 
 
-    async def categorize_batch(
-        self,
-        articles: list[Article],
-        model: str | None = None
-    ) -> list[tuple[Article, CategoryResult | None, str | None]]:
-        """
-        Categorize multiple articles in parallel.
-
-        Args:
-            articles: List of articles to categorize
-            model: Optional model override
-
-        Returns:
-            List of tuples: (article, CategoryResult or None, error or None)
-        """
-
-        async def categorize_one(article: Article) -> tuple[Article, CategoryResult | None, str | None]:
-            try:
-                result = await self.categorize(article, model=model)
-                return (article, result, None)
-            except Exception as e:
-                return (article, None, str(e))
-
-        tasks = [categorize_one(article) for article in articles]
-        return await asyncio.gather(*tasks)
-
-
     async def summarize(self, article: Article, model: str | None = None) -> SummaryResult:
         """
         Generate article summary.

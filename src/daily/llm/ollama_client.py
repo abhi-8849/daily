@@ -8,6 +8,7 @@ Path: src/daily/llm/ollama_client.py
 """
 
 import json
+import re
 
 import httpx
 from pydantic import BaseModel, Field, ValidationError
@@ -273,50 +274,57 @@ class OllamaClient:
             """
 
         for attempt in range(max_retries + 1):
+            raw_text = ""
             try:
                 logger.debug(f"Structured generation attempt {attempt + 1}")
 
-                # Generate text
                 response = await self.generate(
                     prompt=prompt,
                     system_prompt=full_system_prompt,
-                    temperature=0.1,  # Low temp for structured output
+                    temperature=0.1,
                     model=model
                 )
 
-                # Try to parse as JSON
-                text = response.text.strip()
+                raw_text = response.text.strip()
+                # It replaces actual newlines/tabs inside the text with a standard space
+                raw_text = re.sub(r'[\x00-\x1F\x7F]', ' ', raw_text)
 
-                # Remove markdown code blocks if present (common LLM mistake)
-                if text.startswith("```"):
-                    text = text.split("```")[1]
-                    if text.startswith("json"):
-                        text = text[4:]
-                    text = text.strip()
+
+                # Clean markdown blocks
+                if raw_text.startswith("```"):
+                    raw_text = raw_text.split("```")[1]
+                    if raw_text.startswith("json"):
+                        raw_text = raw_text[4:]
+                    raw_text = raw_text.strip()
 
                 # Parse JSON
-                data = json.loads(text)
+                data = json.loads(raw_text, strict=False)
+                #data = json.loads(raw_text)
 
                 # Validate against schema
-                validated = schema.model_validate(data)
+                return  schema.model_validate(data)
 
-                logger.debug(f"Successfully generated structured output")
-                return validated
+            except json.JSONDecodeError as e:
+                logger.error(f"❌ JSON DECODE ERROR on attempt {attempt + 1}")
+                logger.error(f"Error Details: {str(e)}")
+                # Log the character where it failed
+                snippet = raw_text[max(0, e.pos-20):min(len(raw_text), e.pos+20)]
+                logger.error(f"Error near text: '...{snippet}...'")
 
-            except (json.JSONDecodeError, ValidationError) as e:
-                logger.warning(
-                    f"Failed to parse structured output (attempt {attempt + 1}): {e}"
-                )
+                if attempt == max_retries:
+                    raise ValueError(f"Final JSON Decode failure: {e}")
 
-                if attempt < max_retries:
-                    # Add more explicit instructions for retry
-                    prompt += "\n\nREMINDER: Output ONLY valid JSON, no other text."
-                else:
-                    logger.error(f"Failed after {max_retries + 1} attempts")
-                    raise ValueError(
-                        f"Could not generate valid structured output after "
-                        f"{max_retries + 1} attempts. Last error: {e}"
-                    )
+            except ValidationError as e:
+                logger.error(f"❌ PYDANTIC VALIDATION ERROR on attempt {attempt + 1}")
+                # This specifically tells you which field (e.g. 'category') failed
+                logger.error(f"Validation Failures: {e.errors()}")
+
+                if attempt == max_retries:
+                    raise ValueError(f"Final Validation failure: {e}")
+
+            except Exception as e:
+                logger.error(f"❌ UNEXPECTED ERROR: {type(e).__name__}: {e}")
+                raise
 
     async def test_connection(self) -> bool:
         """
