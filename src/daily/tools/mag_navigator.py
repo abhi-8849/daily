@@ -6,7 +6,7 @@ Path: src/daily/tools/mag_navigator.py
 
 import json
 import asyncio
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from playwright.async_api import async_playwright, Browser, Page, TimeoutError as PlaywrightTimeout
 
@@ -317,6 +317,9 @@ class PublicationNavigator(BaseTool):
         today_str = datetime.now().strftime("%B %d, %Y")
         logger.info(f"🔍 Extracting today's articles from: {parent_url}")
 
+        # NEW: Check if the path contains "/US/" to handle timezone delays
+        is_us_paper = "/US/" in parent_url
+
         all_articles: list[Article] = []
         page_num = 1
 
@@ -324,7 +327,7 @@ class PublicationNavigator(BaseTool):
             logger.info(f"📄 Page {page_num}")
 
             # Extract from CURRENT page
-            page_articles, has_today = await self._get_today_articles(today_str)
+            page_articles, has_today = await self._get_today_articles(today_str, is_us_paper)
             all_articles.extend(page_articles)
             logger.info(
                 f"Page {page_num}: {len(page_articles)} new, total: {len(page_articles)}"
@@ -350,20 +353,26 @@ class PublicationNavigator(BaseTool):
         return ToolResult(success=True, data=all_articles, error=None)
 
 
-    async def _get_today_articles(self, today_str: str) -> tuple[list[Article], bool]:
+    async def _get_today_articles(self, today_str: str, is_us_paper: bool = False) -> tuple[list[Article], bool]:
         """
         Extract today's articles from current page only.
 
         Returns:
-            (article_urls, has_today_articles)
+            (article_urls, has_matched_articles)
         """
         if self.page is None:
             return [], False
 
+        # Calculate Yesterday ONLY for US papers
+        yesterday_str = None
+        if is_us_paper:
+            today_dt = datetime.strptime(today_str, "%B %d, %Y")
+            yesterday_str = (today_dt - timedelta(days=1)).strftime("%B %d, %Y")
+
         scripts = self.page.locator('script[type="application/ld+json"]')
 
         articles: list[Article] = []
-        has_today = False
+        has_match = False
 
         count = await scripts.count()
 
@@ -375,8 +384,12 @@ class PublicationNavigator(BaseTool):
                         article = item.get("item", {})
                         name = article.get("name", "")
 
-                        if today_str in name:
-                            has_today = True
+                        # Logic: Today for everyone, Yesterday ONLY if US
+                        today = today_str in name
+                        yesterday = yesterday_str in name if is_us_paper else False
+
+                        if today or yesterday:
+                            has_match = True
                             url = article.get("url")
                             description = article.get("description")
                             if url and description:
@@ -390,7 +403,7 @@ class PublicationNavigator(BaseTool):
             except:
                 continue
 
-        return articles, has_today
+        return articles, has_match
 
 
     async def _cleanup_action(self) -> ToolResult:

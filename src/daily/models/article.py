@@ -60,7 +60,7 @@ class Article(BaseModel):
         description="Article headline"
     )
     short_desc: str | None = Field(default=None, max_length=500, description="Short description")
-    description: str = Field(min_length=10, description="Article description")
+    description: str | None = Field(default=None, min_length=10, description="Article description")
 
     content: str | None = Field(
         default=None,
@@ -110,24 +110,3 @@ class Article(BaseModel):
         pattern=r"^[a-f0-9]{64}$",
         description="SHA256 hash"
     )
-
-    @field_validator("title")
-    @classmethod
-    def validate_title(cls, v: str | None) -> str | None:
-        """Validate and clean article title."""
-        if v is None:
-            return None
-        stripped = v.strip()
-        if not stripped:
-            return None
-        return stripped
-
-    @field_validator("content")
-    @classmethod
-    def validate_content(cls, v: str | None) -> str | None:
-        """Validate article content length if provided."""
-        if v is None:
-            return None
-        if len(v) < 50:
-            raise ValueError(f"Content too short ({len(v)} chars). Minimum 50 chars.")
-        return v
