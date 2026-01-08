@@ -4,6 +4,7 @@ Application configuration settings for Daily Agent.
 Path: src/daily/config/settings.py
 """
 
+import os
 from pathlib import Path
 
 from pydantic import Field, HttpUrl, field_validator
@@ -63,16 +64,6 @@ class Settings(BaseSettings):
         description="Publication account password"
     )
 
-    pub_01: str = Field(
-        default="",
-        description="Publication 01 URL path"
-    )
-    pub_02: str = Field(
-        default="",
-        description="Publication 02 URL path"
-    )
-
-
     # ============================================================================
     # PLAYWRIGHT BROWSER CONFIGURAION
     # ============================================================================
@@ -107,6 +98,32 @@ class Settings(BaseSettings):
         ge=1.0,
         le=15.0,
         description="Maximum delay with jitter (seconds)"
+    )
+
+
+    # ========================================
+    # ChromaDB Settings (NEW)
+    # ========================================
+    chromadb_path: Path = Field(
+        default=Path("./data/chromadb"),
+        description="ChromaDB storage directory"
+    )
+
+    chromadb_collection_name: str = Field(
+        default="investment_articles",
+        description="Collection name for articles"
+    )
+
+    chromadb_similarity_threshold: float = Field(
+        default=0.85,
+        ge=0.0,
+        le=1.0,
+        description="Similarity threshold for deduplication (0.0-1.0)"
+    )
+
+    chromadb_embedding_model: str = Field(
+        default="all-MiniLM-L6-v2",
+        description="Sentence transformer model name for embeddings"
     )
 
     # ============================================================================
@@ -225,19 +242,33 @@ class Settings(BaseSettings):
 
     def model_post_init(self, __context) -> None:
         """Load dynamic PUB_XX paths from environment."""
-        import os
+        from pydantic_settings.sources import DotEnvSettingsSource
 
-        # Find all PUB_XX env vars
+        # Get all env vars from .env file
+        dotenv_source = DotEnvSettingsSource(
+            Settings,
+            env_file=".env",
+            env_file_encoding="utf-8",
+            case_sensitive=False
+        )
+
+        # Collect PUB_XX variables
         pub_paths = []
-        for key, value in os.environ.items():
-            if key.startswith("PUB_") and key[4:].isdigit():
-                pub_paths.append(value)
+        env_vars = dotenv_source()
 
-        # Sort by ID (PUB_01, PUB_02, etc.)
-        pub_paths.sort()
+        # Also check os.environ for runtime vars
+        all_vars = {**os.environ, **env_vars}
+
+        for key, value in all_vars.items():
+            key_upper = key.upper()
+            if key_upper.startswith("PUB_") and key_upper[4:].isdigit() and value:
+                pub_paths.append((key_upper, value))
+
+        # Sort by key (PUB_01, PUB_02, ...)
+        pub_paths.sort(key=lambda x: x[0])
 
         if pub_paths:
-            self.publication_paths = pub_paths
+            self.publication_paths = [path for _, path in pub_paths]
 
     # ============================================================================
     # VALIDATORS

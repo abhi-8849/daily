@@ -1,20 +1,22 @@
-Summarize the following news article in 50-200 words.
+"""
+Summarize this investment news article for professional daily newsletter.
 
-Article Title: {title}
+TITLE: {title}
+CONTENT: {content}
 
-Article Content:
-{content}
+CRITICAL REQUIREMENTS:
+• STRICT 50-200 words EXACTLY (count precisely)
+• CAPTURE ALL: Numbers, stocks, % changes, forecasts, targets, timelines
+• Structure: Event → Data → Market Impact → Trading Signal
+• NEVER skip: Revenue figures, stock moves, analyst targets
 
-Instructions:
-- Create a concise summary that captures the main points
-- Use clear, professional language
-- Length: 200-800 words
-- Include the word count
-- Respond ONLY with valid JSON matching this format:
+PROFESSIONAL STYLE:
+• Objective, data-driven, no speculation
+• Signal clarity: "Bullish/Bearish/Neutral + Why"
 
+JSON OUTPUT (word_count MUST = 80-200):
 {{
-  "summary": "Your concise summary here that captures the key points of the article...",
-  "word_count": 75
+  "summary": "Complete summary with ALL signals...",
+  "word_count": [ACTUAL NUMBER]
 }}
-
-Summarize now:
+"""

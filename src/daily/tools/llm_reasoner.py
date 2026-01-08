@@ -47,13 +47,13 @@ class SummaryResult(BaseModel):
         word_count: Number of words in summary
     """
     summary: str = Field(
-        min_length=50,
-        max_length=3000,
-        description="Article summary"
+        min_length=80,
+        max_length=2000,
+        description="Concise article summary (50-200 words)"
     )
     word_count: int = Field(
-        ge=0,
-        description="Word Count"
+        ge=50, le=200,
+        description="EXACT word count of summary"
     )
 
 

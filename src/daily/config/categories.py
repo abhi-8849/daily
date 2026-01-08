@@ -149,40 +149,12 @@ INVESTMENT_CATEGORIES = {
         "Other"
     ],
 
-    "Gaming": [
-        "Cloud Gaming, Streaming",
-        "Metaverse, Virtual Worlds",
-        "Esports",
-        "Content Creation, Streaming",
-        "Interactive Entertainment",
-        "Other"
-    ],
-
     "Education Technology": [
         "Online Learning Platforms",
         "Corporate Training, Upskilling",
         "K-12 Digital Education",
         "Higher Education Tech",
         "Language Learning",
-        "Other"
-    ],
-
-    "Food, Beverage": [
-        "Quick Service Restaurants",
-        "FMCG, Packaged Foods",
-        "Food Processing, Manufacturing",
-        "Beverage Industry",
-        "Food Retail, Distribution",
-        "Other"
-    ],
-
-    # Infrastructure & Industrial
-    "Real Estate": [
-        "Smart Buildings, IoT",
-        "Real Estate Platforms",
-        "Construction Tech",
-        "Property Management Software",
-        "Co-living, Co-working",
         "Other"
     ],
 
@@ -225,6 +197,7 @@ INVESTMENT_CATEGORIES = {
     ],
 
     "Materials, Commodities": [
+        "Silver, Gold, Uranium"
         "Steel, Metals",
         "Mining, Minerals",
         "Chemicals, Petrochemicals",
@@ -279,6 +252,25 @@ GENERAL_CATEGORIES = {
         "Other"
     ],
 
+    "Food, Beverage": [
+        "Quick Service Restaurants",
+        "FMCG, Packaged Foods",
+        "Food Processing, Manufacturing",
+        "Beverage Industry",
+        "Food Retail, Distribution",
+        "Other"
+    ],
+
+    # Infrastructure & Industrial
+    "Real Estate": [
+        "Smart Buildings, IoT",
+        "Real Estate Platforms",
+        "Construction Tech",
+        "Property Management Software",
+        "Co-living, Co-working",
+        "Other"
+    ],
+
     "Sports": [
         "Cricket",
         "Football, Soccer",
@@ -294,6 +286,15 @@ GENERAL_CATEGORIES = {
         "Music, Concerts",
         "Celebrity News",
         "Awards, Events",
+        "Other"
+    ],
+
+    "Gaming": [
+        "Cloud Gaming, Streaming",
+        "Metaverse, Virtual Worlds",
+        "Esports",
+        "Content Creation, Streaming",
+        "Interactive Entertainment",
         "Other"
     ],
 
