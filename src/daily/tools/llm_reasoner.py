@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field
 from daily.config.settings import settings
 from daily.config.categories import ALL_SUBCATEGORIES
 from daily.llm.ollama_client import OllamaClient
+from daily.llm.model_selector import ModelSelector
 from daily.models.article import Article
 from daily.tools.base_tool import BaseTool, ToolResult
 from daily.utils.logger import get_logger
@@ -72,6 +73,7 @@ class LLMReasoner(BaseTool):
 
     def __init__(self):
         """Initialize LLM reasoner with Ollama client."""
+        self.model_selector = ModelSelector()
         self.client = OllamaClient()
         self.prompts_dir = Path(__file__).parent.parent / "prompts"
 
@@ -121,6 +123,9 @@ class LLMReasoner(BaseTool):
         """
         Categorize article.
         """
+        if model is None:
+            model = self.model_selector.select_model("categorize")
+
         category_result = await self.categorize(article, model)
         return ToolResult(
             success=True,
@@ -133,22 +138,26 @@ class LLMReasoner(BaseTool):
         )
 
     async def _summarize_action(self, article: Article, model: str | None = None) -> ToolResult:
-         """
-         Summarize article.
-         """
-         summary_result = await self.summarize(article, model)
+        """
+        Summarize article.
+        """
 
-         # Update article
-         article.summary = summary_result.summary
+        if model is None:
+            model = self.model_selector.select_model("summarize")
 
-         return ToolResult(
-             success=True,
-             data={
-                "summary": summary_result.summary,
-                "word_count": summary_result.word_count
-             },
-             error=None
-         )
+        summary_result = await self.summarize(article, model)
+
+        # Update article
+        article.summary = summary_result.summary
+
+        return ToolResult(
+            success=True,
+            data={
+            "summary": summary_result.summary,
+            "word_count": summary_result.word_count
+            },
+            error=None
+        )
 
 
     async def categorize(self, article: Article, model: str | None = None) -> CategoryResult:

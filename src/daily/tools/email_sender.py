@@ -1,13 +1,9 @@
-"""
-Email sending tool using Gmail SMTP.
-
-Path: src/daily/tools/email_sender.py
-"""
-
 import smtplib
 import re
+import os
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
+from email.mime.application import MIMEApplication
 from datetime import datetime
 
 from daily.config.settings import settings
@@ -16,20 +12,10 @@ from daily.utils.logger import get_logger
 
 logger = get_logger(__name__)
 
-
 class EmailSender(BaseTool):
     """
     Send HTML newsletters via Gmail SMTP to multiple recipients.
-
-    Uses Gmail app password for authentication (not regular password).
-    Generate app password: https://myaccount.google.com/apppasswords
-
-    Example:
-        >>> sender = EmailSender()
-        >>> # Single email (auto-converted to list)
-        >>> sender.execute(html_content, ["user@gmail.com"])
-        >>> # Multiple emails
-        >>> sender.execute(html_content, ["user1@gmail.com", "user2@gmail.com"])
+    Supports PDF attachments for high-end newspaper delivery.
     """
 
     def __init__(self):
@@ -46,39 +32,30 @@ class EmailSender(BaseTool):
 
     @property
     def name(self) -> str:
-        """Get tool name."""
         return "email_sender"
 
     @property
     def description(self) -> str:
-        """Get tool description."""
-        return "Sends HTML newsletters via Gmail SMTP to multiple recipients"
+        return "Sends Washington Post style HTML newsletters with PDF attachments"
 
     def execute(
         self,
         html_content: str,
         recipients: list[str],
-        subject: str | None = None
+        subject: str | None = None,
+        attachment_path: str | None = None
     ) -> ToolResult:
         """
         Send HTML email via Gmail to multiple recipients.
 
         Args:
-            html_content: HTML newsletter content
-            recipients: List of emails ["user1@gmail.com", "user2@gmail.com"]
-            subject: Email subject (auto-generated if None)
-
-        Returns:
-            ToolResult with success status and stats
-
-        Example:
-            >>> sender.execute(
-            ...     html_content="<h1>Newsletter</h1>",
-            ...     recipients=["user@gmail.com"]
-            ... )
+            html_content: Washington Style HTML content
+            recipients: List of validated emails
+            subject: Professional subject line
+            attachment_path: Path to the generated PDF file
         """
         try:
-            # ✅ Auto-convert single string to list
+            # Convert single string to list if necessary
             if isinstance(recipients, str):
                 recipients = [recipients.strip()]
 
@@ -104,7 +81,8 @@ class EmailSender(BaseTool):
                     message = self._create_message(
                         html_content=html_content,
                         subject=subject,
-                        recipient=recipient
+                        recipient=recipient,
+                        attachment_path=attachment_path
                     )
                     self._send_smtp(message, recipient)
                     success_count += 1
@@ -118,11 +96,10 @@ class EmailSender(BaseTool):
                 "sent_count": success_count,
                 "total_recipients": len(valid_emails),
                 "failed_emails": failed_emails,
-                "valid_recipients": valid_emails
+                "attachment_included": bool(attachment_path)
             }
 
             if success_count > 0:
-                logger.info(f"✅ Newsletter sent to {success_count}/{len(valid_emails)} recipients")
                 return ToolResult(success=True, data=result_data, error=None)
             else:
                 return ToolResult(
@@ -131,79 +108,71 @@ class EmailSender(BaseTool):
                     error=f"All {len(failed_emails)} emails failed"
                 )
 
-        except smtplib.SMTPAuthenticationError as e:
-            logger.error(f"SMTP authentication failed: {e}")
-            return ToolResult(
-                success=False,
-                data=None,
-                error=(
-                    "❌ Gmail authentication failed. Fix:\n"
-                    "1. GMAIL_EMAIL correct?\n"
-                    "2. GMAIL_APP_PASSWORD (16 chars, not regular password)?\n"
-                    "3. Generate: https://myaccount.google.com/apppasswords"
-                )
-            )
-
-        except smtplib.SMTPException as e:
-            logger.error(f"SMTP error: {e}")
-            return ToolResult(
-                success=False,
-                data=None,
-                error=f"Email delivery failed: {e}"
-            )
-
         except Exception as e:
-            logger.error(f"Email sending failed: {e}")
-            return ToolResult(
-                success=False,
-                data=None,
-                error=f"Unexpected error: {e}"
-            )
+            logger.error(f"Critical email system failure: {e}")
+            return ToolResult(success=False, data=None, error=str(e))
 
     def _validate_emails(self, emails: list[str]) -> list[str]:
         """Validate and clean email list."""
         email_pattern = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
         valid = []
-
         for email in emails:
             if isinstance(email, str) and re.match(email_pattern, email.strip()):
                 valid.append(email.strip().lower())
-            else:
-                logger.warning(f"❌ Invalid email skipped: '{email}'")
-
-        logger.info(f"✅ Valid emails: {len(valid)}/{len(emails)}")
         return valid
 
     def _generate_subject(self) -> str:
-        """Generate default email subject with date."""
+        """Generate authoritative Washington-style subject."""
         today = datetime.now().strftime("%B %d, %Y")
-        return f"📰 Daily Newsletter - {today}"
+        return f"Investment Daily Briefing: {today}"
 
     def _create_message(
         self,
         html_content: str,
         subject: str,
-        recipient: str
+        recipient: str,
+        attachment_path: str | None = None
     ) -> MIMEMultipart:
-        """Create MIME email message."""
-        message = MIMEMultipart("alternative")
+        """
+        Create a mixed-mode MIME message.
+        Structure:
+        - MIMEMultipart (mixed)
+            - MIMEText (html)
+            - MIMEApplication (pdf attachment)
+        """
+        # 'mixed' allows for attachments alongside the body
+        message = MIMEMultipart("mixed")
         message["Subject"] = subject
         message["From"] = self.sender_email
         message["To"] = recipient
 
-        # HTML part
+        # Attach the HTML body
         html_part = MIMEText(html_content, "html")
         message.attach(html_part)
+
+        # Handle PDF Attachment if it exists
+        if attachment_path and os.path.exists(attachment_path):
+            try:
+                with open(attachment_path, "rb") as f:
+                    file_data = f.read()
+                    file_name = os.path.basename(attachment_path)
+
+                    attachment = MIMEApplication(file_data, _subtype="pdf")
+                    attachment.add_header(
+                        "Content-Disposition",
+                        "attachment",
+                        filename=file_name
+                    )
+                    message.attach(attachment)
+                    logger.debug(f"📎 Attached PDF: {file_name}")
+            except Exception as e:
+                logger.error(f"📎 Attachment error: {e}")
 
         return message
 
     def _send_smtp(self, message: MIMEMultipart, recipient: str) -> None:
-        """Send message via Gmail SMTP."""
-        logger.debug(f"📤 Sending to {recipient}")
-
+        """Connect to Gmail and deliver."""
         with smtplib.SMTP(self.smtp_server, self.smtp_port) as server:
             server.starttls()
             server.login(self.sender_email, self.sender_password)
             server.sendmail(self.sender_email, recipient, message.as_string())
-
-        logger.debug(f"✅ SMTP closed for {recipient}")

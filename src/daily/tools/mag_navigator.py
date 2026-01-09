@@ -18,6 +18,10 @@ from daily.utils.rate_limiter import RateLimiter
 
 logger = get_logger(__name__)
 
+US_PUBLICATIONS = {
+    "Wall-Street-Journal"
+}
+
 
 class NavigatorError(Exception):
     """Base exception for navigator errors."""
@@ -318,7 +322,7 @@ class PublicationNavigator(BaseTool):
         logger.info(f"🔍 Extracting today's articles from: {parent_url}")
 
         # NEW: Check if the path contains "/US/" to handle timezone delays
-        is_us_paper = "/US/" in parent_url
+        is_us_paper = any(pub in parent_url for pub in US_PUBLICATIONS) if parent_url else False
 
         all_articles: list[Article] = []
         page_num = 1
@@ -353,27 +357,25 @@ class PublicationNavigator(BaseTool):
         return ToolResult(success=True, data=all_articles, error=None)
 
 
-    async def _get_today_articles(self, today_str: str, is_us_paper: bool = False) -> tuple[list[Article], bool]:
+    async def _get_today_articles(
+            self, today_str: str, is_us_paper: bool = False
+        ) -> tuple[list[Article], bool]:
         """
         Extract today's articles from current page only.
-
-        Returns:
-            (article_urls, has_matched_articles)
         """
         if self.page is None:
             return [], False
 
-        # Calculate Yesterday ONLY for US papers
-        yesterday_str = None
+        # Calculate yesterday for US papers only
+        dates_to_check = [today_str]
         if is_us_paper:
             today_dt = datetime.strptime(today_str, "%B %d, %Y")
             yesterday_str = (today_dt - timedelta(days=1)).strftime("%B %d, %Y")
+            dates_to_check.append(yesterday_str)
 
         scripts = self.page.locator('script[type="application/ld+json"]')
-
         articles: list[Article] = []
         has_match = False
-
         count = await scripts.count()
 
         for i in range(count):
@@ -384,22 +386,19 @@ class PublicationNavigator(BaseTool):
                         article = item.get("item", {})
                         name = article.get("name", "")
 
-                        # Logic: Today for everyone, Yesterday ONLY if US
-                        today = today_str in name
-                        yesterday = yesterday_str in name if is_us_paper else False
-
-                        if today or yesterday:
+                        # Check if any date matches
+                        date_match = any(date in name for date in dates_to_check)
+                        if date_match:
                             has_match = True
                             url = article.get("url")
                             description = article.get("description")
                             if url and description:
                                 publisher = name.split("-", 1)[0].strip() if "-" in name else "Unknown"
-                                article = Article(
+                                articles.append(Article(
                                     url=url,
                                     description=description,
-                                    publisher = publisher
-                                )
-                                articles.append(article)
+                                    publisher=publisher
+                                ))
             except:
                 continue
 
