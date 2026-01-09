@@ -16,6 +16,7 @@ INVESTMENT_CATEGORIES = {
         "Enterprise AI Solutions",
         "AI in Healthcare, Drug Discovery",
         "Autonomous Systems, Robotics",
+        "Physical AI"
         "Other"
     ],
 
@@ -80,14 +81,12 @@ INVESTMENT_CATEGORIES = {
         "Other"
     ],
 
-    "Aviation": [
-        "Commercial Airlines",
-        "Aircraft Manufacturing",
-        "Airports, Ground Services",
+    "Space": [
         "Satellite Technology",
         "Space Exploration, Mining",
         "Launch Services",
         "Defense Aerospace",
+        "ISRO, Spacex, Ariane"
         "Other"
     ],
 
@@ -249,6 +248,13 @@ GENERAL_CATEGORIES = {
         "Elections, Campaigns",
         "Political Parties",
         "Government Administration",
+        "Other"
+    ],
+
+    "Aviation": [
+        "Commercial Airlines",
+        "Aircraft Manufacturing",
+        "Airports, Ground Services",
         "Other"
     ],
 

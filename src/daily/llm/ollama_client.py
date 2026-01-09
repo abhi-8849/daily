@@ -281,7 +281,7 @@ class OllamaClient:
                 response = await self.generate(
                     prompt=prompt,
                     system_prompt=full_system_prompt,
-                    temperature=0.3,
+                    temperature=0.2,
                     model=model
                 )
 

@@ -199,9 +199,8 @@ class Settings(BaseSettings):
         description="Default Ollama model"
     )
 
-    # Optional specialized models
     ollama_model_fast: str | None = Field(
-        default="llama3.2:1b",
+        default="llama3.2:3b",
         description="Fast model for simple tasks"
     )
     ollama_model_advanced: str | None = Field(
