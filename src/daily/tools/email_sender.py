@@ -1,10 +1,19 @@
+"""
+Email Sender Tool - Python 3.12 Native Types
+Simple pipeline-ready HTML + PDF email sender
+
+Path: src/daily/tools/email_sender.py
+"""
+
 import smtplib
 import re
 import os
+import time
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from email.mime.application import MIMEApplication
 from datetime import datetime
+from pathlib import Path
 
 from daily.config.settings import settings
 from daily.tools.base_tool import BaseTool, ToolResult
@@ -12,23 +21,23 @@ from daily.utils.logger import get_logger
 
 logger = get_logger(__name__)
 
+
 class EmailSender(BaseTool):
     """
-    Send HTML newsletters via Gmail SMTP to multiple recipients.
-    Supports PDF attachments for high-end newspaper delivery.
+    Simple email sender for HTML newsletters + PDF attachments.
+    Reads HTML files directly, auto-attaches PDF, sends via Gmail SMTP.
     """
 
     def __init__(self):
-        """Initialize email sender with Gmail settings."""
+        """
+        Initialize SMTP connection using settings.
+        Uses: smtp_server, smtp_port, gmail_email, gmail_app_password
+        """
         self.smtp_server = settings.smtp_server
         self.smtp_port = settings.smtp_port
         self.sender_email = settings.gmail_email
         self.sender_password = settings.gmail_app_password
-
-        logger.info(
-            f"EmailSender initialized: {self.sender_email} "
-            f"-> {self.smtp_server}:{self.smtp_port}"
-        )
+        logger.info(f"EmailSender ready: {self.sender_email}")
 
     @property
     def name(self) -> str:
@@ -36,143 +45,143 @@ class EmailSender(BaseTool):
 
     @property
     def description(self) -> str:
-        return "Sends Washington Post style HTML newsletters with PDF attachments"
+        return "Send HTML newsletter with optional PDF attachment"
 
     def execute(
         self,
-        html_content: str,
-        recipients: list[str],
+        html_content: str | None = None,
+        html_file: str | Path | None = None,
+        recipients: str | list[str] | None = None,
         subject: str | None = None,
-        attachment_path: str | None = None
+        attachment_path: str | Path | None = None
     ) -> ToolResult:
         """
-        Send HTML email via Gmail to multiple recipients.
+        Send HTML newsletter email to recipients.
 
         Args:
-            html_content: Washington Style HTML content
-            recipients: List of validated emails
-            subject: Professional subject line
-            attachment_path: Path to the generated PDF file
+            html_content: Raw HTML string (or use html_file)
+            html_file: Path to HTML file (reads automatically)
+            recipients: Single email str or list[str]
+            subject: Email subject (auto-generates if None)
+            attachment_path: PDF file path to attach
+
+        Returns:
+            ToolResult(success, data, error) matching BaseTool format
         """
         try:
-            # Convert single string to list if necessary
+            # Step 1: Read HTML from file if provided
+            if html_file:
+                html_content = self._read_html(html_file)
+
+            # Step 2: Validate HTML content exists
+            if not html_content:
+                return ToolResult(success=False, data=None, error="No HTML content")
+
+            # Step 3: Populate recipients from settings if None
+            if recipients is None:
+                recipients = settings.email_recipients
+
+            # Step 4: Handle single string recipient
             if isinstance(recipients, str):
                 recipients = [recipients.strip()]
 
-            # Validate emails
+            # Step 5: Filter valid emails only
             valid_emails = self._validate_emails(recipients)
             if not valid_emails:
-                return ToolResult(
-                    success=False,
-                    data=None,
-                    error="No valid email addresses provided"
-                )
+                return ToolResult(success=False, data=None, error="No valid emails")
 
-            # Default subject with date
-            if subject is None:
-                subject = self._generate_subject()
+            # Step 6: Default subject
+            subject = subject or f"Investment Daily - {datetime.now().strftime('%Y-%m-%d')}"
 
-            success_count = 0
-            failed_emails = []
+            # Step 7: Send emails
+            sent_count = 0
+            for email in valid_emails:
+                message = self._create_message(html_content, subject, email, attachment_path)
+                self._send_smtp(message, email)
+                sent_count += 1
+                time.sleep(0.5)
 
-            # Send to each recipient
-            for recipient in valid_emails:
-                try:
-                    message = self._create_message(
-                        html_content=html_content,
-                        subject=subject,
-                        recipient=recipient,
-                        attachment_path=attachment_path
-                    )
-                    self._send_smtp(message, recipient)
-                    success_count += 1
-                    logger.info(f"✅ Sent to {recipient}")
-                except Exception as e:
-                    failed_emails.append((recipient, str(e)))
-                    logger.error(f"❌ Failed to send to {recipient}: {e}")
-
-            # Result summary
             result_data = {
-                "sent_count": success_count,
-                "total_recipients": len(valid_emails),
-                "failed_emails": failed_emails,
-                "attachment_included": bool(attachment_path)
+                "sent": sent_count,
+                "total": len(valid_emails),
+                "attachment": bool(attachment_path and os.path.exists(attachment_path))
             }
-
-            if success_count > 0:
-                return ToolResult(success=True, data=result_data, error=None)
-            else:
-                return ToolResult(
-                    success=False,
-                    data=result_data,
-                    error=f"All {len(failed_emails)} emails failed"
-                )
+            return ToolResult(success=True, data=result_data, error=None)
 
         except Exception as e:
-            logger.error(f"Critical email system failure: {e}")
+            logger.error(f"Email error: {e}")
             return ToolResult(success=False, data=None, error=str(e))
 
+    def send_newsletter(
+        self,
+        html_file: str | Path,
+        recipients: str | list[str] | None = None,
+        pdf_file: str | Path | None = None,
+        subject: str | None = None
+    ) -> ToolResult:
+        """
+        Pipeline shortcut: Send newsletter from HTML file + optional PDF.
+
+        Args:
+            html_file: Path to generated HTML newsletter
+            recipients: Single str or list[str] email addresses
+            pdf_file: Path to PDF attachment (optional)
+            subject: Custom subject (uses date if None)
+        """
+        return self.execute(
+            html_file=html_file,
+            recipients=recipients,
+            subject=subject,
+            attachment_path=pdf_file
+        )
+
+    def _read_html(self, html_file: str | Path) -> str:
+        """Read and return HTML content from file."""
+        path = Path(html_file)
+        if not path.exists():
+            raise FileNotFoundError(f"HTML file not found: {path}")
+        with open(path, 'r', encoding='utf-8') as f:
+            content = f.read()
+        logger.debug(f"Read {len(content)} chars from {path}")
+        return content
+
     def _validate_emails(self, emails: list[str]) -> list[str]:
-        """Validate and clean email list."""
-        email_pattern = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
+        """Validate emails using regex, return only valid ones."""
+        pattern = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
         valid = []
         for email in emails:
-            if isinstance(email, str) and re.match(email_pattern, email.strip()):
+            if re.match(pattern, email.strip()):
                 valid.append(email.strip().lower())
         return valid
 
-    def _generate_subject(self) -> str:
-        """Generate authoritative Washington-style subject."""
-        today = datetime.now().strftime("%B %d, %Y")
-        return f"Investment Daily Briefing: {today}"
+    def _create_message(self, html_content: str, subject: str, recipient: str,
+                       attachment_path: str | Path | None = None) -> MIMEMultipart:
+        """Build MIME message: HTML body + optional PDF attachment."""
+        # Create mixed message (HTML + attachments)
+        msg = MIMEMultipart("mixed")
+        msg["Subject"] = subject
+        msg["From"] = self.sender_email
+        msg["To"] = recipient
 
-    def _create_message(
-        self,
-        html_content: str,
-        subject: str,
-        recipient: str,
-        attachment_path: str | None = None
-    ) -> MIMEMultipart:
-        """
-        Create a mixed-mode MIME message.
-        Structure:
-        - MIMEMultipart (mixed)
-            - MIMEText (html)
-            - MIMEApplication (pdf attachment)
-        """
-        # 'mixed' allows for attachments alongside the body
-        message = MIMEMultipart("mixed")
-        message["Subject"] = subject
-        message["From"] = self.sender_email
-        message["To"] = recipient
-
-        # Attach the HTML body
+        # Add HTML body part
         html_part = MIMEText(html_content, "html")
-        message.attach(html_part)
+        msg.attach(html_part)
 
-        # Handle PDF Attachment if it exists
+        # Add PDF attachment if exists
         if attachment_path and os.path.exists(attachment_path):
-            try:
-                with open(attachment_path, "rb") as f:
-                    file_data = f.read()
-                    file_name = os.path.basename(attachment_path)
+            filename = os.path.basename(attachment_path)
+            with open(attachment_path, "rb") as f:
+                pdf_data = f.read()
+                attachment = MIMEApplication(pdf_data, _subtype="pdf")
+                attachment.add_header("Content-Disposition", "attachment", filename=filename)
+                msg.attach(attachment)
+                logger.debug(f"Attached PDF: {filename}")
 
-                    attachment = MIMEApplication(file_data, _subtype="pdf")
-                    attachment.add_header(
-                        "Content-Disposition",
-                        "attachment",
-                        filename=file_name
-                    )
-                    message.attach(attachment)
-                    logger.debug(f"📎 Attached PDF: {file_name}")
-            except Exception as e:
-                logger.error(f"📎 Attachment error: {e}")
-
-        return message
+        return msg
 
     def _send_smtp(self, message: MIMEMultipart, recipient: str) -> None:
-        """Connect to Gmail and deliver."""
+        """Connect to SMTP server and send message."""
         with smtplib.SMTP(self.smtp_server, self.smtp_port) as server:
-            server.starttls()
+            server.starttls()  # Enable encryption
             server.login(self.sender_email, self.sender_password)
             server.sendmail(self.sender_email, recipient, message.as_string())

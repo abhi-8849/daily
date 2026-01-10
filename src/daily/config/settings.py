@@ -239,6 +239,27 @@ class Settings(BaseSettings):
         description="SMTP port (587 = TLS)"
     )
 
+    email_recipients_raw: str = Field(
+        default="",
+        description="Comma-separated email recipients (user1@gml.com,user2@gml.com)"
+    )
+
+    @property
+    def email_recipients(self) -> list[str]:
+        """
+        Parse raw recipients string into validated list.
+
+        Returns:
+            List of trimmed email addresses
+        """
+        if not self.email_recipients_raw.strip():
+            return []
+        return [
+            email.strip()
+            for email in self.email_recipients_raw.split(',')
+            if email.strip()
+        ]
+
     def model_post_init(self, __context) -> None:
         """Load dynamic PUB_XX paths from environment."""
         from pydantic_settings.sources import DotEnvSettingsSource
